@@ -47,17 +47,17 @@
     "dev": "tsdown --watch"
   },
   "peerDependencies": {
-    "oxfmt": ">=0.80.0"
+    "oxfmt": ">=0.81.0"
   },
   "dependencies": {
-    "editorconfig": "^4.0.1",
-    "ignore": "^7.0.16",
+    "editorconfig": "^4.0.2",
+    "ignore": "^7.0.17",
     "jiti": "^2.7.0",
     "jsonc-parser": "^3.3.1",
-    "minimatch": "~11.0.9"
+    "minimatch": "~11.0.10"
   },
   "devDependencies": {
-    "@ntnyq/utils": "^0.27.0"
+    "@ntnyq/utils": "^0.27.1"
   },
   "engines": {
     "node": "^22.13.0 || >=24"

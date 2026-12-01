@@ -24,7 +24,7 @@ Maintained in the [eslint-plugin-oxfmt monorepo](https://github.com/ntnyq/eslint
 
 - **ESLint**: `^9.5.0 || ^10.0.0` (Only supports ESLint flat config)
 - **Node.js**: `^22.13.0 || >=24`
-- **oxfmt**: `>= 0.80.0`
+- **oxfmt**: `>= 0.81.0`
 
 The monorepo migration aligns the Node.js requirement with `load-oxfmt-config`; Node.js 20 is no longer supported.
 
@@ -108,58 +108,39 @@ export default [
       'oxfmt/oxfmt': [
         'error',
         {
-          // Plugin options
-          useConfig: false,
-          configPath: 'configs/.oxfmtrc.json',
-
-          // Formatting options
-          semi: false,
-          singleQuote: true,
-          tabWidth: 2,
-          useTabs: false,
-          trailingComma: 'all',
-          printWidth: 100,
           arrowParens: 'avoid',
-
-          // File handling
-          ignorePatterns: ['**/dist/**', '**/.next/**'],
-
-          // JSX specific options
-          jsxSingleQuote: false,
           bracketSameLine: false,
-          singleAttributePerLine: false,
-
-          // Object formatting
           bracketSpacing: true,
-          quoteProps: 'as-needed',
-          objectWrap: 'preserve',
-
-          // Line endings
-          endOfLine: 'lf',
-          insertFinalNewline: true,
-
-          // Prose / HTML
+          configPath: 'configs/.oxfmtrc.json',
           embeddedLanguageFormatting: 'auto',
+          endOfLine: 'lf',
+          experimentalOperatorPosition: 'end',
           htmlWhitespaceSensitivity: 'css',
+          ignorePatterns: ['**/dist/**', '**/.next/**'],
+          insertFinalNewline: true,
+          jsxSingleQuote: false,
+          objectWrap: 'preserve',
+          printWidth: 100,
           proseWrap: 'preserve',
-
-          // JSDoc
+          quoteProps: 'as-needed',
+          semi: false,
+          singleAttributePerLine: false,
+          singleQuote: true,
+          sortPackageJson: { sortScripts: true },
+          tabWidth: 2,
+          trailingComma: 'all',
+          useConfig: false,
+          useTabs: false,
+          vueIndentScriptAndStyle: false,
           jsdoc: {
             commentLineStrategy: 'singleLine',
             lineWrappingStyle: 'greedy',
             separateTagGroups: false,
           },
-
-          // Vue
-          vueIndentScriptAndStyle: false,
-
-          // Advanced
-          experimentalOperatorPosition: 'end',
           sortImports: {
-            order: 'asc',
             newlinesBetween: true,
+            order: 'asc',
           },
-          sortPackageJson: { sortScripts: true },
           sortTailwindcss: {
             attributes: ['class', 'className', ':class'],
             functions: ['clsx', 'cn'],
@@ -406,12 +387,18 @@ export default [
         {
           associations: [
             {
-              files: ['**/*.html'],
               excludeFiles: ['index.html'],
+              files: ['**/*.html'],
               language: 'angular-html',
             },
-            { files: ['**/*.wxml'], language: 'html' },
-            { files: ['**/*.conf'], language: 'json' },
+            {
+              files: ['**/*.wxml'],
+              language: 'html',
+            },
+            {
+              files: ['**/*.conf'],
+              language: 'json',
+            },
           ],
         },
       ],
@@ -478,8 +465,8 @@ export default [
         {
           overrides: [
             {
-              files: ['**/*.test.ts'],
               excludeFiles: ['**/fixtures/**'],
+              files: ['**/*.test.ts'],
               options: {
                 semi: false,
                 trailingComma: 'none',
@@ -534,10 +521,6 @@ Note: ESLint still controls file discovery. Files excluded by ESLint will never 
 
 ### Limitations
 
-- Per-file EditorConfig matching expands numeric and alphabetic brace ranges,
-  such as `[a{1..3}.js]`, while the oxfmt CLI currently treats the range contents
-  literally. Use explicit alternatives such as `[a{1,2,3}.js]` for consistent
-  selection. See the [loader limitations](../load-oxfmt-config/README.md#limitations).
 - Override and association globs use picomatch's POSIX named character classes:
   `a[[:digit:]].js` matches `a1.js`. The current oxfmt CLI does not interpret
   `[:digit:]` as a named class. Use ranges such as `[0-9]` for consistent matching.

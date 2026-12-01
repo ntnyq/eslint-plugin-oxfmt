@@ -135,4 +135,24 @@ describe('readEditorconfigFromFile', () => {
       ],
     })
   })
+
+  it('preserves rooted paths, recursive wildcards, and literal braces in generated overrides', async () => {
+    await withTempDir('oxfmt-editorconfig-globs-', async cwd => {
+      const filepath = join(cwd, '.editorconfig')
+
+      await writeFile(
+        filepath,
+        '[/a.js]\nindent_size = 4\n[src/**.js]\nindent_size = 6\n[a{1..3}.js]\nindent_size = 8\n',
+      )
+
+      expect(await readEditorconfigFromFile(filepath, cwd)).toEqual({
+        rootOptions: {},
+        overrides: [
+          { files: ['./a.js'], options: { tabWidth: 4 } },
+          { files: ['src/{*,*/**/*}.js'], options: { tabWidth: 6 } },
+          { files: [String.raw`**/a\{1..3\}.js`], options: { tabWidth: 8 } },
+        ],
+      })
+    })
+  })
 })

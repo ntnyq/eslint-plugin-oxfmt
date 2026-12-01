@@ -210,7 +210,16 @@ it.each([
     language: 'html',
     source: '<div><pre>  </pre></div>',
   },
-  { file: 'package.json', language: 'json', source: '{"z":1,"a":2}' },
+  {
+    file: 'package.json',
+    language: 'json',
+    source: '{"z":1,"a":2}',
+  },
+  {
+    file: 'README',
+    language: 'markdown',
+    source: '#  Heading',
+  },
   {
     file: 'example.js',
     language: 'typescript',

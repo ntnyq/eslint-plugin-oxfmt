@@ -45,8 +45,14 @@ run({
     {
       code: '<template><button @click="a=!a;"></button></template>',
       filename: 'event-handler-semicolon.vue',
-      options: [{ insertFinalNewline: false, semi: false, useConfig: false }],
       output: '<template><button @click="a = !a;"></button></template>',
+      options: [
+        {
+          insertFinalNewline: false,
+          semi: false,
+          useConfig: false,
+        },
+      ],
     },
     {
       code: `<template><p utility="p-4 flex" :utility="'p-4 flex'"></p></template>`,
@@ -60,12 +66,28 @@ run({
         },
       ],
     },
+    {
+      code: '<p>{{(value|first)|second}}</p>',
+      filename: 'nested-pipes.component.html',
+      output: '<p>{{ value | first | second }}</p>',
+      options: [
+        {
+          insertFinalNewline: false,
+          useConfig: false,
+        },
+      ],
+    },
   ],
   valid: [
     {
       code: `<template><div v-for="{ a = 'k'in obj } in items"></div></template>`,
       filename: 'for-alias-in-operator.vue',
-      options: [{ insertFinalNewline: false, useConfig: false }],
+      options: [
+        {
+          insertFinalNewline: false,
+          useConfig: false,
+        },
+      ],
     },
   ],
 })

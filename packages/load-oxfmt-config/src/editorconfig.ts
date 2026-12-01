@@ -292,7 +292,9 @@ function matchesEditorconfigSection(
   let matcher = useCache ? getCacheValue(matcherCache, pattern) : undefined
 
   if (!matcher) {
-    matcher = new Minimatch(normalizeEditorconfigPattern(pattern), {
+    const normalized = normalizeEditorconfigPattern(pattern)
+
+    matcher = new Minimatch(normalized.replace(/^\//u, ''), {
       dot: true,
       nocomment: true,
       noext: true,
@@ -308,7 +310,7 @@ function matchesEditorconfigSection(
 }
 
 /**
- * Keep basename patterns recursive without changing path-scoped patterns.
+ * Translate EditorConfig section globs to equivalent matcher syntax.
  *
  * @param pattern - Original EditorConfig section name.
  * @returns Pattern suitable for matching a path relative to EditorConfig.
@@ -318,7 +320,55 @@ function normalizeEditorconfigPattern(pattern: string) {
     return '**'
   }
 
-  return pattern.includes('/') ? pattern : `**/${pattern}`
+  const parts = pattern.includes('/') ? [] : ['**/']
+  const braces: { hasComma: boolean; index: number }[] = []
+  let inClass = false
+
+  for (let index = 0; index < pattern.length; index++) {
+    const character = pattern[index]
+
+    if (character === '\\') {
+      parts.push(character + (pattern[++index] ?? ''))
+    } else if (inClass || character === '[') {
+      inClass = character !== ']'
+      parts.push(character)
+    } else if (character === '{') {
+      braces.push({ hasComma: false, index: parts.length })
+      parts.push(character)
+    } else if (character === '}') {
+      const open = braces.pop()
+
+      // Oxfmt's EditorConfig parser treats braces with no alternatives literally.
+      if (open?.hasComma) {
+        parts.push(character)
+      } else {
+        if (open) {
+          parts[open.index] = '\\{'
+        }
+
+        parts.push('\\}')
+      }
+    } else if (character === ',' && braces.length > 0) {
+      braces[braces.length - 1].hasComma = true
+      parts.push(character)
+    } else if (character === '*' && pattern[index + 1] === '*') {
+      const startsComponent = index === 0 || pattern[index - 1] === '/'
+      const endsComponent =
+        index + 2 === pattern.length || pattern[index + 2] === '/'
+
+      // The matchers require globstars to occupy an entire path component.
+      parts.push(startsComponent && endsComponent ? '**' : '{*,*/**/*}')
+      index++
+    } else {
+      parts.push(character)
+    }
+  }
+
+  for (const open of braces) {
+    parts[open.index] = '\\{'
+  }
+
+  return parts.join('')
 }
 
 /**
@@ -338,7 +388,9 @@ function rebaseEditorconfigPattern(
   const relativePrefix = toPosixPath(relative(anchorDir, editorconfigDir))
 
   if (!relativePrefix || relativePrefix === '.') {
-    return normalizedPattern
+    return normalizedPattern.startsWith('/')
+      ? `.${normalizedPattern}`
+      : normalizedPattern
   }
 
   return `${relativePrefix}/${normalizedPattern.replace(/^\//u, '')}`

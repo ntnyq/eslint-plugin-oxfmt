@@ -33,7 +33,7 @@ yarn add oxfmt load-oxfmt-config
 pnpm add oxfmt load-oxfmt-config
 ```
 
-> `oxfmt >=0.80.0` is a peer dependency and is installed alongside this package.
+> `oxfmt >=0.81.0` is a peer dependency and is installed alongside this package.
 > Node.js `^22.13.0 || >=24` is supported.
 
 ## Usage
@@ -47,6 +47,7 @@ import { loadOxfmtConfig } from 'load-oxfmt-config'
 
 // Automatically searches for oxfmt config files and the nearest .editorconfig
 const result = await loadOxfmtConfig()
+
 console.log(result.config) // { printWidth: 80, ... }
 ```
 
@@ -195,6 +196,7 @@ import { resolveOxfmtrcPath } from 'load-oxfmt-config'
 
 // Only resolve the config file path without loading it
 const configPath = await resolveOxfmtrcPath(process.cwd())
+
 console.log(configPath) // '/path/to/.oxfmtrc.json' or undefined
 ```
 
@@ -570,11 +572,6 @@ interactions between overlapping scoped sections. Use
 for a specific target file. Both APIs retain the nearest-file discovery strategy;
 they do not merge multiple EditorConfig files.
 
-Per-file EditorConfig matching uses minimatch, which expands numeric and
-alphabetic brace ranges such as `[a{1..3}.js]` and `[a{a..c}.js]`. The oxfmt CLI
-currently treats the range contents literally. Use explicit alternatives such
-as `[a{1,2,3}.js]` when both tools must select the same files.
-
 With caching enabled, an ESM or TypeScript config module can retain its
 previous exports after a validation error. After fixing the entry file, use
 `useCache: false` or restart the process. Changes to native ESM helper imports
@@ -587,6 +584,7 @@ import { loadOxfmtConfig } from 'load-oxfmt-config'
 
 try {
   const result = await loadOxfmtConfig()
+
   console.log(result.config)
 } catch (error) {
   // Thrown when a resolved config file cannot be parsed or loaded

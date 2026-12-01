@@ -13,7 +13,7 @@ Format code with [oxfmt](https://oxc.rs/docs/guide/usage/formatter.html) through
 
 ## Quick Start
 
-Both packages require Node.js `^22.13.0 || >=24` and oxfmt `>=0.80.0`.
+Both packages require Node.js `^22.13.0 || >=24` and oxfmt `>=0.81.0`.
 
 ### ESLint Plugin
 
@@ -47,6 +47,7 @@ pnpm add oxfmt load-oxfmt-config
 import { loadOxfmtConfig } from 'load-oxfmt-config'
 
 const result = await loadOxfmtConfig()
+
 console.log(result.config)
 ```
 

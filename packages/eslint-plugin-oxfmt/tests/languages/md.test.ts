@@ -29,41 +29,71 @@ run({
     {
       code: '---\ntitle:   Home\n---\n\n\n#  Heading',
       filename: 'frontmatter.md',
-      options: [{ insertFinalNewline: false, useConfig: false }],
       output: '---\ntitle: Home\n---\n\n# Heading',
+      options: [
+        {
+          insertFinalNewline: false,
+          useConfig: false,
+        },
+      ],
     },
     {
       code: '[^empty]:\n[^filled]: Text.',
       filename: 'empty-footnote.md',
-      options: [{ insertFinalNewline: false, useConfig: false }],
       output: '[^empty]:\n\n[^filled]: Text.',
+      options: [
+        {
+          insertFinalNewline: false,
+          useConfig: false,
+        },
+      ],
     },
     {
       code: '```md\n~~~js\nconst  value = 1\n~~~\n```',
       filename: 'nested-fences.md',
-      options: [{ insertFinalNewline: false, useConfig: false }],
       output: '````md\n```js\nconst value = 1;\n```\n````',
+      options: [
+        {
+          insertFinalNewline: false,
+          useConfig: false,
+        },
+      ],
     },
     {
       code: '```ts\nimport { z } from "./z";\nimport { a } from "./a";\n```',
       filename: 'sorted-imports.md',
       output: '```ts\nimport { a } from "./a";\nimport { z } from "./z";\n```',
       options: [
-        { insertFinalNewline: false, sortImports: true, useConfig: false },
+        {
+          insertFinalNewline: false,
+          sortImports: true,
+          useConfig: false,
+        },
       ],
     },
     {
       code: '```css\nfont-family:Arial,-apple-system;\n-webkit-mask-position-x:50px,25%,-3em;\n```',
       filename: 'css-declaration-fragment.md',
-      options: [{ insertFinalNewline: false, useConfig: false }],
+      options: [
+        {
+          insertFinalNewline: false,
+          useConfig: false,
+        },
+      ],
       output:
         '```css\nfont-family: Arial, -apple-system;\n-webkit-mask-position-x: 50px, 25%, -3em;\n```',
     },
     {
       code: '- item\n\n  ```js\n  if(true){run()}\n  ```',
       filename: 'container-tabs.md',
-      options: [{ insertFinalNewline: false, useConfig: false, useTabs: true }],
       output: '- item\n\n  ```js\n  if (true) {\n  \trun();\n  }\n  ```',
+      options: [
+        {
+          insertFinalNewline: false,
+          useConfig: false,
+          useTabs: true,
+        },
+      ],
     },
     {
       code: '中文 English 中文 English 中文 English',
@@ -77,6 +107,21 @@ run({
           useConfig: false,
         },
       ],
+    },
+    {
+      code: '#  Heading',
+      filename: 'README',
+      output: null,
+      options: [
+        {
+          useConfig: false,
+        },
+      ],
+      errors(errors) {
+        expect(errors).toMatchObject([
+          { message: 'Failed to format code: Unsupported file type: README' },
+        ])
+      },
     },
   ],
   valid: [

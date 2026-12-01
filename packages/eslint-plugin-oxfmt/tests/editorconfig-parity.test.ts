@@ -101,34 +101,86 @@ it.each(
 
 it.each([
   {
-    cliMatches: false,
     file: 'a2.js',
-    pluginMatches: true,
+    matches: false,
     section: 'a{1..3}.js',
   },
   {
-    cliMatches: true,
     file: 'a1..3.js',
-    pluginMatches: false,
+    matches: false,
     section: 'a{1..3}.js',
   },
   {
-    cliMatches: false,
+    file: 'a{1..3}.js',
+    matches: true,
+    section: 'a{1..3}.js',
+  },
+  {
     file: 'ab.js',
-    pluginMatches: true,
+    matches: false,
     section: 'a{a..c}.js',
   },
   {
-    cliMatches: true,
-    file: 'aa..c.js',
-    pluginMatches: false,
+    file: 'a{a..c}.js',
+    matches: true,
     section: 'a{a..c}.js',
+  },
+  {
+    file: 'a{one}.js',
+    matches: true,
+    section: 'a{one}.js',
+  },
+  {
+    file: 'a{x}.js',
+    matches: true,
+    section: 'a{{x,y}}.js',
+  },
+  {
+    file: 'test.mjs',
+    matches: false,
+    section: '*.{mjs}',
+  },
+  {
+    file: 'a.js',
+    matches: true,
+    section: '/a.js',
+  },
+  {
+    file: 'src/a.js',
+    matches: false,
+    section: '/a.js',
+  },
+  {
+    file: 'src/nested/a.js',
+    matches: false,
+    section: 'src/*.js',
+  },
+  {
+    file: 'src/nested/a.js',
+    matches: true,
+    section: 'src/**.js',
+  },
+  {
+    file: 'src/ab.js',
+    matches: true,
+    section: 'src/a**b.js',
+  },
+  {
+    file: 'src/a/nested/b.js',
+    matches: true,
+    section: 'src/a**b.js',
+  },
+  {
+    file: 'src/nested/a/b.js',
+    matches: false,
+    section: 'src/a**b.js',
   },
 ])(
-  'documents the known CLI EditorConfig range difference for $section against $file',
-  async ({ cliMatches, file, pluginMatches, section }) => {
+  'matches CLI EditorConfig [$section] against $file',
+  async ({ file, matches, section }) => {
     await withTempProject(async cwd => {
       const filepath = join(cwd, file)
+      const expected = matches ? SINGLE_QUOTED : DOUBLE_QUOTED
 
       await mkdir(dirname(filepath), { recursive: true })
       await writeFile(filepath, SOURCE)
@@ -143,12 +195,8 @@ it.each([
       })
 
       expect(cli.status).toBe(0)
-      expect(await readFile(filepath, 'utf8')).toBe(
-        cliMatches ? SINGLE_QUOTED : DOUBLE_QUOTED,
-      )
-      expect(await lintText(cwd, filepath, SOURCE)).toBe(
-        pluginMatches ? SINGLE_QUOTED : DOUBLE_QUOTED,
-      )
+      expect(await readFile(filepath, 'utf8')).toBe(expected)
+      expect(await lintText(cwd, filepath, SOURCE)).toBe(expected)
     })
   },
 )
