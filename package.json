@@ -1,7 +1,7 @@
 {
   "name": "root",
   "type": "module",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "private": true,
   "packageManager": "pnpm@12.25.1",
   "license": "MIT",
