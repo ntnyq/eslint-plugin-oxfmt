@@ -385,6 +385,57 @@ function f(list) {}`,
 }
 `,
   },
+  {
+    filename: 'data.d.ts',
+    name: 'attributes on TypeScript ambient modules',
+    expected: `declare module "./data.json" with { type: "json" } {
+  const value: unknown;
+  export default value;
+}
+`,
+    source:
+      'declare module "./data.json" with {type:"json"} { const value: unknown; export default value }',
+  },
+  {
+    filename: 'defer.component.html',
+    name: 'Angular defer conditions and viewport options',
+    expected: `@defer (when ready && visible; on viewport({ threshold: 0.5, rootMargin: "10px" })) {
+  <p>Ready</p>
+}
+`,
+    source:
+      '@defer (when ready&&visible; on viewport({threshold:0.5,rootMargin:"10px"})) {<p>Ready</p>}',
+  },
+  {
+    expected: '<div>\n  <script>\n  const =\n     // keep\n</script>\n</div>\n',
+    filename: 'script.html',
+    name: 'verbatim HTML script bodies with invalid JavaScript',
+    source: '<div><script>\n  const =\n     // keep\n</script></div>',
+  },
+  {
+    expected: '<p><!-- prettier-ignore --><img    src="x"   />text</p>\n',
+    filename: 'ignored.html',
+    name: 'whitespace in ignored self-closing HTML tags',
+    source: '<p><!-- prettier-ignore --><img    src="x"   />text</p>',
+  },
+  {
+    filename: 'rest.js',
+    name: 'parentheses around JSDoc rest intersection types',
+    options: { jsdoc: {} },
+    source: '/** @param {...A & B} values */\nfunction collect(...values) {}',
+    expected:
+      '/** @param {...(A & B)} values */\nfunction collect(...values) {}\n',
+  },
+  {
+    filename: 'selectors.less',
+    name: 'descendant selectors interpolated from raw Less variables',
+    source: '@selector:.first .second; .root @{selector}{color:red}',
+    expected: `@selector: .first .second;
+.root @{selector} {
+  color: red;
+}
+`,
+  },
 ]
 
 it.each(FORMAT_CASES)(
