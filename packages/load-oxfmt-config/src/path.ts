@@ -42,6 +42,10 @@ export function toPosixPath(path: string): string {
 
 /**
  * Convert a target path to a POSIX path relative to its owning directory.
+ *
+ * @param from - Directory containing the rules used for matching.
+ * @param to - Target file or directory.
+ * @returns Path with forward slashes, which can remain absolute across Windows drives.
  */
 export function toRelativePosixPath(from: string, to: string): string {
   return toPosixPath(relative(from, to))

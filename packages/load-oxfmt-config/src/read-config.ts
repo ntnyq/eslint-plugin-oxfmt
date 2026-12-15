@@ -13,13 +13,26 @@ import type { ParseError } from 'jsonc-parser'
 import type { OxfmtOptions } from './types'
 
 /**
- * Read and parse an oxfmt config file.
+ * Read one oxfmt config directly, without discovery or EditorConfig merging.
  *
  * @param resolvedPath - Absolute path to config file.
  * @param options - Config loading options.
- * @param options.useCache - Whether to reuse cached config modules.
- * @param options.useCliConfig - Whether to accept comments and trailing commas in JSON files.
+ * @param options.useCache - Reuse cached config modules by default.
+ * @param options.useCliConfig - Accept comments and trailing commas in `.json`
+ * files. Strict JSON parsing is the default for this extension.
  * @returns Parsed config object.
+ * @throws When the file cannot be read or loaded, or its override structure is invalid.
+ *
+ * @example
+ *
+ * ```typescript
+ * import { resolve } from 'node:path'
+ * import { readConfigFromFile } from 'load-oxfmt-config'
+ *
+ * // With { "semi": false } in .oxfmtrc.json
+ * const config = await readConfigFromFile(resolve('.oxfmtrc.json'))
+ * console.log(config.semi) // => false
+ * ```
  */
 export async function readConfigFromFile(
   resolvedPath: string,
@@ -93,6 +106,9 @@ function readParsedConfigObject(config: unknown): OxfmtOptions {
 /**
  * Reject malformed external overrides before consumers iterate or merge them.
  * Formatter option values remain validated by oxfmt when formatting.
+ *
+ * @param overrides - Raw `overrides` value. Null and undefined mean no overrides.
+ * @throws When an entry, its glob lists, or its options have the wrong shape.
  */
 function validateOverrides(overrides: unknown) {
   if (isNullOrUndefined(overrides)) {

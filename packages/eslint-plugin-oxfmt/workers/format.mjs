@@ -32,7 +32,7 @@ import { isPathOutsideBase, toRelativePosixPath } from './paths.mjs'
  * @param {string} filename - File path passed from ESLint.
  * @param {string} sourceText - Source text to format.
  * @param {WorkerOptions} [options] - Worker options.
- * @returns {Promise<WorkerFormatResult>} Format result.
+ * @returns {Promise<WorkerFormatResult>} Formatter output or unchanged source with `ignored: true`.
  */
 export async function formatViaOxfmt(filename, sourceText, options = {}) {
   const { controlOptions, oxfmtOptions: inlineOxfmtOptions } =
@@ -43,6 +43,12 @@ export async function formatViaOxfmt(filename, sourceText, options = {}) {
   const cwd = controlOptions.cwd
   const useConfig = controlOptions.useConfig !== false
   const useCache = controlOptions.useCache
+  const { noIgnore } = controlOptions
+  const skipConfigIgnores =
+    noIgnore === true ||
+    (Array.isArray(noIgnore)
+      ? noIgnore.includes('all') || noIgnore.includes('config')
+      : noIgnore === 'all' || noIgnore === 'config')
 
   /**
    * Inline ignore patterns matched relative to ESLint cwd.
@@ -52,7 +58,7 @@ export async function formatViaOxfmt(filename, sourceText, options = {}) {
     ? inlineOxfmtOptions.ignorePatterns
     : undefined
 
-  if (ruleIgnorePatterns?.length && cwd) {
+  if (!skipConfigIgnores && ruleIgnorePatterns?.length && cwd) {
     const ruleRelativePath = toRelativePosixPath(cwd, filename)
 
     if (shouldIgnoreFile(ruleRelativePath, ruleIgnorePatterns)) {
@@ -74,6 +80,7 @@ export async function formatViaOxfmt(filename, sourceText, options = {}) {
       ignorePath: controlOptions.ignorePath,
       includeDefaultIgnores: controlOptions.respectOxfmtDefaultIgnores,
       loadConfigForIgnorePatterns: false,
+      noIgnore,
       useCache,
       withNodeModules: controlOptions.withNodeModules,
     }
@@ -129,12 +136,15 @@ export async function formatViaOxfmt(filename, sourceText, options = {}) {
       editorconfig: false,
     })
 
-    if (ruleIgnorePatterns === undefined) {
+    // Even an empty inline list replaces config patterns. With --no-ignore=config
+    // the loader still validates the file's patterns without matching them.
+    if (ruleIgnorePatterns === undefined || skipConfigIgnores) {
       const ignoreResult = await isOxfmtIgnored({
         cwd: inlineBaseDir,
         filepath: filename,
         includeDefaultIgnores: false,
         loadedConfig: sourceConfig,
+        noIgnore,
         useCache,
       })
 
@@ -184,6 +194,8 @@ export async function formatViaOxfmt(filename, sourceText, options = {}) {
     )
   }
 
+  // Inline overrides run last. Their globs use the config directory when
+  // available, while their Tailwind paths always use the inline base.
   const overrideRelativePath = toRelativePosixPath(overrideBaseDir, filename)
 
   finalOptions = applyOverrides(
@@ -212,6 +224,7 @@ export async function formatViaOxfmt(filename, sourceText, options = {}) {
   const result = await format(formatFilename, sourceText, finalOptions)
 
   if (formatFilename !== filename) {
+    // Keep the synthetic language suffix out of diagnostics shown by ESLint.
     for (const error of result.errors) {
       error.message = error.message.replaceAll(formatFilename, () => filename)
     }

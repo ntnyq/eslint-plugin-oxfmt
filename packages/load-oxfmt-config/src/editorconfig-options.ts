@@ -117,6 +117,9 @@ function parseEditorconfigEndOfLine(value: string | undefined) {
 
 /**
  * Parse unsigned decimal EditorConfig values before formatter range validation.
+ *
+ * @param value - Raw width or line length with an optional leading plus sign.
+ * @returns A finite number, or undefined for unsupported values such as `tab` or `off`.
  */
 function parseEditorconfigInteger(value: string | undefined) {
   if (!value || !/^\+?\d+$/u.test(value)) {

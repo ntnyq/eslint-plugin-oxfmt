@@ -34,17 +34,20 @@ const configCache = new Map<string, Promise<OxfmtOptions>>()
 const sourceCache = new Map<string, Promise<OxfmtOptions>>()
 
 /**
- * Resolve config + editorconfig and return merged config with metadata.
+ * Load a static configuration with EditorConfig defaults. Scoped sections
+ * become overrides even when `filepath` is supplied for config discovery.
  *
  * @param options - Loader settings.
  * @returns Merged config and optional resolved config metadata.
  *
  * @example
- * ```ts
+ *
+ * ```typescript
  * import { loadOxfmtConfig } from 'load-oxfmt-config'
  *
- * const result = await loadOxfmtConfig({ cwd: process.cwd() })
- * console.log(result.config)
+ * // With { "semi": false } in .oxfmtrc.json
+ * const { config } = await loadOxfmtConfig()
+ * console.log(config.semi) // => false
  * ```
  */
 export async function loadOxfmtConfig(
@@ -59,6 +62,16 @@ export async function loadOxfmtConfig(
  *
  * @param options - Loader settings with the target file path.
  * @returns Config with per-file EditorConfig defaults and config metadata.
+ *
+ * @example
+ *
+ * ```typescript
+ * import { loadOxfmtConfigForFile } from 'load-oxfmt-config'
+ *
+ * // With quote_type = single under [*.ts] and no explicit singleQuote option
+ * const { config } = await loadOxfmtConfigForFile({ filepath: 'src/app.ts' })
+ * console.log(config.singleQuote) // => true
+ * ```
  */
 export async function loadOxfmtConfigForFile(
   options: LoadOxfmtConfigOptions & { filepath: string },
@@ -132,6 +145,7 @@ async function loadConfig(
     : undefined
 
   const anchorDir = dirname(resolvedPath || editorconfigPath || cwd)
+  // Only per-file results depend on which sections match the target filename.
   const configKey = getConfigCacheKey(
     resolvedPath,
     editorconfigPath,
@@ -200,7 +214,12 @@ async function loadConfig(
 
 /**
  * Keep raw source options separate from the EditorConfig merge stage.
- * Preloaded public results retain their existing pass-through semantics.
+ *
+ * @param resolvedPath - Absolute config path, if discovery found one.
+ * @param loadedConfig - Previously loaded options to reuse without reading the file.
+ * @param useCache - Whether to reuse parsed files and cached modules.
+ * @param useCliConfig - Whether JSON files may contain comments and trailing commas.
+ * @returns Source options before merging EditorConfig, or empty options without a config.
  */
 async function loadConfigSource(
   resolvedPath: string | undefined,

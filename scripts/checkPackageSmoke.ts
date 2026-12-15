@@ -84,14 +84,22 @@ try {
 
   writeFileSync(
     join(cwd, 'eslint.config.mjs'),
-    `import { cliParity } from 'eslint-plugin-oxfmt'\nexport default [cliParity]\n`,
+    `import { cliParity, recommended } from 'eslint-plugin-oxfmt'
+export default [cliParity, { ...recommended, files: ['**/*.astro'] }]
+`,
   )
   writeFileSync(join(cwd, '.oxfmtrc.json'), '{"singleQuote":true}\n')
   writeFileSync(join(cwd, 'example.js'), 'export const value="hello"\n')
-  runPnpm(['exec', 'eslint', '--fix', 'example.js'], cwd)
+  // Native Astro formatting works without the optional MDX compiler peer.
+  writeFileSync(join(cwd, 'example.astro'), '<div>{value+1}</div>')
+  runPnpm(['exec', 'eslint', '--fix', 'example.js', 'example.astro'], cwd)
   assert.equal(
     readFileSync(join(cwd, 'example.js'), 'utf8'),
     "export const value = 'hello';\n",
+  )
+  assert.equal(
+    readFileSync(join(cwd, 'example.astro'), 'utf8'),
+    '<div>{value + 1}</div>\n',
   )
 
   writeFileSync(

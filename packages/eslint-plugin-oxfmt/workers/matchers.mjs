@@ -123,7 +123,10 @@ function normalizeOxfmtGlob(pattern) {
     : pattern.includes('/')
       ? pattern
       : `**/${pattern}`
-  /** @type {{prefix: string, hasComma: boolean}[]} */
+  /**
+   * Save the prefix of each open group until a comma identifies alternatives.
+   * @type {{prefix: string, hasComma: boolean}[]}
+   */
   const braces = []
   let normalized = ''
   let inClass = false

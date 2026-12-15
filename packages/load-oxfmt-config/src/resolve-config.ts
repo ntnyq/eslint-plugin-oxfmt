@@ -5,21 +5,24 @@ import { OXFMT_CONFIG_FILES } from './constants'
 /**
  * Resolve the oxfmt config file path.
  *
- * - If `configPath` is provided, absolute paths are returned as-is;
- *   relative paths are joined to `cwd`.
+ * - Explicit paths bypass existence checks. Relative paths resolve from `cwd`.
  * - Otherwise, walk upward from `cwd` to find known filenames.
  *
  * @param cwd - Starting directory for resolution.
  * @param configPath - Optional explicit path.
  * @param options - Discovery settings.
- * @param options.errorOnConflict - Reject multiple configs in the same directory.
- * @returns Absolute path to config file, or undefined when not found.
+ * @param options.errorOnConflict - Reject multiple configs in one directory.
+ * By default, discovery returns the first match.
+ * @returns Absolute config path, or undefined if discovery finds no file.
  *
  * @example
- * ```ts
+ *
+ * ```typescript
+ * import { resolve } from 'node:path'
  * import { resolveOxfmtrcPath } from 'load-oxfmt-config'
  *
- * const path = await resolveOxfmtrcPath(process.cwd())
+ * const path = await resolveOxfmtrcPath('.', 'config/oxfmt.json')
+ * console.log(path === resolve('config/oxfmt.json')) // => true
  * ```
  */
 export async function resolveOxfmtrcPath(

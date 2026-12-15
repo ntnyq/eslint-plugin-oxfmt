@@ -436,6 +436,39 @@ function f(list) {}`,
 }
 `,
   },
+  {
+    expected: '<button (click)="count++">{{ --count }}</button>\n',
+    filename: 'counter.component.html',
+    name: 'Angular increment and decrement expressions',
+    source: '<button (click)="count ++">{{--count}}</button>',
+  },
+  {
+    expected: '<div class="flex   pt-2"></div>\n',
+    filename: 'classes.html',
+    name: 'preserved whitespace between sorted Tailwind classes',
+    options: { sortTailwindcss: { preserveWhitespace: true } },
+    source: '<div class="pt-2   flex"></div>',
+  },
+  {
+    expected: '// prettier-ignore\n"use strict"\nfoo()\n',
+    filename: 'directive.js',
+    name: 'semicolons on ignored directives',
+    options: { semi: false },
+    source: '// prettier-ignore\n"use strict";\nfoo()',
+  },
+  {
+    expected: '[Guide](https://example.com/docs)  \nRead more here.\n',
+    filename: 'break.md',
+    name: 'line width after a Markdown hard break',
+    options: { printWidth: 20, proseWrap: 'always' },
+    source: '[Guide](https://example.com/docs)  \nRead more here.',
+  },
+  {
+    expected: 'a {\n  background: url(icon\\ );\n}\n',
+    filename: 'url.css',
+    name: 'escaped trailing space in an unquoted CSS URL',
+    source: 'a{background:url(icon\\ )}',
+  },
 ]
 
 it.each(FORMAT_CASES)(

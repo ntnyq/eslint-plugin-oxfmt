@@ -253,6 +253,69 @@ it('should reject config ignorePatterns that escape the config directory', async
   expect(result.messages[0]?.message).toContain('`..` is not supported')
 })
 
+it.each([
+  {
+    flag: '--no-ignore=config',
+    ignorePatterns: ['../src/**'],
+    message: 'Invalid pattern `../src/**` in `ignorePatterns`',
+    noIgnore: 'config',
+  },
+  {
+    flag: '--no-ignore',
+    ignorePatterns: ['*.js', 42],
+    message: 'Invalid ignorePatterns: expected an array of strings',
+    noIgnore: true,
+  },
+  {
+    flag: '--no-ignore=vcs,config',
+    ignorePatterns: ['**/*.{js,ts'],
+    message: 'Failed to add ignore pattern `**/*.{js,ts` from `ignorePatterns`',
+    noIgnore: ['vcs', 'config'],
+  },
+] satisfies {
+  flag: string
+  ignorePatterns: unknown[]
+  message: string
+  noIgnore: OxfmtWorkerOptions['noIgnore']
+}[])(
+  'validates config ignorePatterns with $flag',
+  async ({ flag, ignorePatterns, message, noIgnore }) => {
+    await withTempProject(async cwd => {
+      const file = 'a.js'
+
+      await writeFile(join(cwd, file), 'export const value=1\n')
+      await writeFile(
+        join(cwd, '.oxfmtrc.json'),
+        JSON.stringify({ ignorePatterns }),
+      )
+
+      const cli = spawnSync(
+        process.execPath,
+        [OXFMT_CLI, flag, '--write', file],
+        {
+          cwd,
+          encoding: 'utf8',
+        },
+      )
+
+      expect(cli.status).toBe(1)
+      expect(cli.stderr).toContain('Failed to parse configuration')
+
+      for (const options of [
+        { noIgnore },
+        { ignorePatterns: [], noIgnore },
+        { ignorePatterns: ['*.js'], noIgnore },
+      ]) {
+        const result = await lintFile(cwd, file, options, true)
+
+        expect(result.messages).toHaveLength(1)
+        expect(result.messages[0]?.message).toContain(message)
+        expect(result.output).toBeUndefined()
+      }
+    })
+  },
+)
+
 it('should reject invalid config override glob patterns', async () => {
   const result = await lintFile(
     FIXTURE_CWD,

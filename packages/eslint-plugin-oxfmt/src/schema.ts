@@ -1,5 +1,8 @@
 import type { JSONSchema4 } from 'json-schema'
 
+/**
+ * Formatter settings and root ignore patterns accepted as inline rule options.
+ */
 export const oxfmtOptionsSchema: JSONSchema4 = {
   additionalProperties: false,
   type: 'object',
@@ -25,7 +28,7 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
             },
             compressHTML: {
               description:
-                'Mirror of Astro\'s `compressHTML` config.\nTells the formatter which whitespace the compiler will collapse.\n\n- Default: `"jsx"`',
+                'Match the Astro compressHTML setting. Use JSX layout for "jsx" (default) and HTML layout for "html" or "none".',
               oneOf: [
                 {
                   enum: ['jsx'],
@@ -54,7 +57,7 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
         },
       ],
       description:
-        'Options for `prettier-plugin-astro`.\n\nPass `true` or an object to enable `.astro` file formatting, `false` to disable (handy in overrides).\nSetting `true` resets to defaults, dropping options inherited from a parent scope.\n\nNOTE: `prettier-plugin-astro` requires the `@astrojs/compiler-rs` package at runtime.\nOxfmt does NOT bundle it, so install it in your project, otherwise formatting fails.\n\n- Languages: Astro\n- Default: Disabled',
+        'Oxfmt always formats .astro files natively. Set true to reset inherited options. In MDX, true or an object enables Astro code blocks and requires @astrojs/compiler-rs. Omit or set false to leave those blocks untouched.',
     },
     bracketSameLine: {
       description: `Put the > of a multi-line JSX element at the end of the last line\ninstead of being alone on the next line. (Default: false)`,
@@ -65,7 +68,7 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
       type: 'boolean',
     },
     embeddedLanguageFormatting: {
-      description: `Control whether to format embedded parts (For example, CSS-in-JS, or JS-in-Vue, etc.) in the file.\n\nNOTE: XXX-in-JS support is incomplete.\n\n- (Default: "auto")`,
+      description: `Control embedded language formatting. In Astro, "off" preserves script and style bodies and still formats expressions and frontmatter. Use astro.skipFrontmatter to preserve frontmatter. (Default: "auto")`,
       enum: ['auto', 'off'],
       type: 'string',
     },
@@ -80,7 +83,7 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
       type: 'string',
     },
     htmlWhitespaceSensitivity: {
-      description: `Specify the global whitespace sensitivity for HTML, Vue, Angular, and Handlebars.\n\n- (Default: "css")`,
+      description: `Specify whitespace sensitivity for HTML, Vue, Angular, Handlebars, Svelte and Astro. In Astro this applies when astro.compressHTML is "html" or "none". (Default: "css")`,
       enum: ['css', 'ignore', 'strict'],
       type: 'string',
     },
@@ -156,7 +159,7 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
       ],
     },
     jsxSingleQuote: {
-      description: `Use single quotes instead of double quotes in JSX. (Default: false)`,
+      description: `Use single quotes in JSX and in Astro templates with astro.compressHTML set to "jsx". (Default: false)`,
       type: 'boolean',
     },
     objectWrap: {
@@ -428,12 +431,26 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
   },
 }
 
+/**
+ * Copy of the root properties so removing `ignorePatterns` only affects overrides.
+ */
 const oxfmtOverrideOptionsSchemaProperties = {
   ...oxfmtOptionsSchema.properties,
 }
 
 delete oxfmtOverrideOptionsSchemaProperties.ignorePatterns
 
+/**
+ * Ignore sources accepted individually or in a list by `noIgnore`.
+ */
+const ignoreKindSchema = {
+  enum: ['all', 'cli', 'config', 'vcs'],
+  type: 'string',
+} satisfies JSONSchema4
+
+/**
+ * Plugin controls for config loading and ignore resolution in the worker.
+ */
 export const pluginOptionsSchema = {
   additionalProperties: false,
   type: 'object',
@@ -483,6 +500,15 @@ export const pluginOptionsSchema = {
         },
       ],
     },
+    noIgnore: {
+      description:
+        'Disable selected ignore sources as in --no-ignore. Use true or "all" for all sources. Built-in directory and lockfile exclusions still apply.',
+      oneOf: [
+        { type: 'boolean' },
+        ignoreKindSchema,
+        { items: ignoreKindSchema, type: 'array' },
+      ],
+    },
     respectOxfmtDefaultIgnores: {
       default: true,
       description: `Whether to respect oxfmt default ignores (.gitignore, .prettierignore, lockfiles, default directories). (Default: true)`,
@@ -511,6 +537,9 @@ export const pluginOptionsSchema = {
   },
 } satisfies JSONSchema4
 
+/**
+ * Complete rule options used for ESLint validation and declaration generation.
+ */
 export const oxfmtRuleSchema: JSONSchema4 = {
   additionalProperties: false,
   type: 'object',

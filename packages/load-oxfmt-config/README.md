@@ -33,7 +33,7 @@ yarn add oxfmt load-oxfmt-config
 pnpm add oxfmt load-oxfmt-config
 ```
 
-> `oxfmt >=0.82.0` is a peer dependency and is installed alongside this package.
+> `oxfmt >=0.83.0` is a peer dependency and is installed alongside this package.
 > Node.js `^22.13.0 || >=24` is supported.
 
 ## Usage
@@ -363,7 +363,27 @@ When provided, nested config lookup is disabled (same as oxfmt CLI `-c`).
 
 Ignore files to use instead of the default cwd `.prettierignore`.
 Can be passed multiple times in CLI style.
-Each explicit path must exist. Git ignore rules still apply.
+Each explicit path must exist when CLI ignores are enabled. Git ignore rules apply independently.
+
+#### `noIgnore`
+
+- **Type:** `boolean | IgnoreKind | IgnoreKind[]`
+- **Default:** `false`
+
+Disable ignore sources as with the oxfmt CLI flag `--no-ignore`.
+For example, `noIgnore: ['vcs', 'config']` disables Git and config patterns
+while keeping `.prettierignore` or the specified `ignorePath` files active.
+
+| IgnoreKind | Sources disabled                                  |
+| ---------- | ------------------------------------------------- |
+| `'vcs'`    | `.gitignore` and `.git/info/exclude`              |
+| `'cli'`    | `.prettierignore` and explicit `ignorePath` files |
+| `'config'` | `ignorePatterns` from the resolved config         |
+| `'all'`    | All three groups, equivalent to `true`            |
+
+Built-in directory and lockfile exclusions still apply. When `noIgnore`
+disables config pattern matching, the loader still reads the config and
+validates `ignorePatterns`.
 
 #### `withNodeModules`
 
@@ -531,8 +551,8 @@ Global ignore includes:
 - Default ignored directories: `.git`, `.jj`, `.sl`, `.svn`, `.hg`, `node_modules`
 - Default lockfiles: `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `MODULE.bazel.lock`, `bun.lock`, `deno.lock`, `composer.lock`, `Package.resolved`, `Pipfile.lock`, `flake.lock`, `Cargo.lock`, `Gopkg.lock`, `pdm.lock`, `poetry.lock`, `uv.lock`, `npm-shrinkwrap.json`, `bun.lockb`
 - Ignore files:
-  - Always read `.gitignore` from the file's directory upward until the git repo boundary
-  - Always read `<repo>/.git/info/exclude` when inside a git repo
+  - By default, read `.gitignore` from the file's directory upward until the git repo boundary
+  - By default, read `<repo>/.git/info/exclude` when inside a git repo
   - If `ignorePath` is provided: read those files instead of `cwd/.prettierignore`
   - If `ignorePath` is not provided: read `.prettierignore` from `cwd`
 

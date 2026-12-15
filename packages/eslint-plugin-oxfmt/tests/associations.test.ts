@@ -397,11 +397,52 @@ it.each([
   })
 })
 
+it('formats files associated with Astro without enabling a plugin', async () => {
+  await withTempProject(async cwd => {
+    const result = await lint(cwd, 'app.conf', '<div>{count+1}</div>', {
+      associations: [{ files: ['*.conf'], language: 'astro' }],
+      useConfig: false,
+    })
+
+    expect(result.messages).toEqual([])
+    expect(result.output).toBe('<div>{count + 1}</div>\n')
+  })
+})
+
+it('reports invalid Astro expressions at the original UTF-16 location', async () => {
+  await withTempProject(async cwd => {
+    const result = await lint(cwd, 'app.conf', '<div>中文{a + }</div>', {
+      useConfig: false,
+      associations: [
+        {
+          files: ['*.conf'],
+          language: 'astro',
+        },
+      ],
+    })
+
+    expect(result.output).toBeUndefined()
+    expect(result.messages).toMatchObject([
+      {
+        column: 13,
+        endColumn: 14,
+        line: 1,
+        message: 'Failed to format code: Unexpected token',
+      },
+    ])
+  })
+})
+
 it('reports the real filename when an associated plugin is disabled', async () => {
   await withTempProject(async cwd => {
     const result = await lint(cwd, 'app.conf', '<div />', {
-      associations: [{ files: ['*.conf'], language: 'astro' }],
       useConfig: false,
+      associations: [
+        {
+          files: ['*.conf'],
+          language: 'svelte',
+        },
+      ],
     })
 
     expect(result.messages[0]?.message).toContain(join(cwd, 'app.conf'))

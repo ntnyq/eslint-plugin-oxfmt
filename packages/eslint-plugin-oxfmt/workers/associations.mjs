@@ -67,6 +67,7 @@ export const ASSOCIATION_EXCLUDED_FILENAMES = new Set([
  * @param {OxfmtOptions['associations']} associations - Ordered associations.
  * @param {string} matchPath - File path evaluated against include and exclude globs.
  * @returns {string} Filename used only for selecting the formatter.
+ * @throws {TypeError} If the association list or any of its entries is malformed.
  */
 export function resolveAssociationFilename(filename, associations, matchPath) {
   if (associations === undefined) {

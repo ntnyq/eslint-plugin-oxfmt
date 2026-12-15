@@ -17,9 +17,13 @@ import type { OxfmtConfigOverride, OxfmtOptions } from './types'
 export type { EditorconfigFormatOptions } from './editorconfig-options'
 
 /**
- * Shared input caches for static and per-file EditorConfig resolution.
+ * Parsed sections shared by static and per-file requests for the same file.
  */
 const sectionCache = new Map<string, Promise<ParseStringResult>>()
+
+/**
+ * Compiled section matchers keyed by the original EditorConfig pattern.
+ */
 const matcherCache = new Map<string, Minimatch>()
 
 /**
@@ -27,11 +31,12 @@ const matcherCache = new Map<string, Minimatch>()
  */
 export interface EditorconfigData {
   /**
-   * Override entries generated from non-global `.editorconfig` sections.
+   * Static overrides in source order, including global sections that follow
+   * scoped sections. Empty when resolving a single file.
    */
   overrides: OxfmtConfigOverride[]
   /**
-   * Root options generated from global `.editorconfig` sections.
+   * Global defaults for static loads, or all matching defaults for one file.
    */
   rootOptions: EditorconfigFormatOptions
 }
@@ -216,6 +221,11 @@ export async function resolveEditorconfigPath(
 
 /**
  * Build static defaults and source-ordered overrides relative to the oxfmt config.
+ *
+ * @param parsedSections - EditorConfig sections in declaration order.
+ * @param editorconfigDir - Base directory of the original section patterns.
+ * @param anchorDir - Directory used to match the generated override globs.
+ * @returns Global options and overrides rebased to the target directory.
  */
 function createEditorconfigOverrides(
   parsedSections: ParseStringResult,
@@ -398,6 +408,12 @@ function rebaseEditorconfigPattern(
 
 /**
  * Resolve raw section properties for a target file before mapping indentation widths.
+ *
+ * @param parsedSections - EditorConfig sections in declaration order.
+ * @param editorconfigDir - Directory containing the selected EditorConfig file.
+ * @param filepath - Absolute path of the target file.
+ * @param useCache - Whether to reuse compiled section matchers.
+ * @returns Mapped defaults, or an empty object for files outside the base directory.
  */
 function resolveEditorconfigOptionsForFile(
   parsedSections: ParseStringResult,

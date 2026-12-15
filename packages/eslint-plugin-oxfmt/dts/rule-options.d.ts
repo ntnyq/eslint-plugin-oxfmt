@@ -165,6 +165,8 @@ export type OxfmtRuleOptionsTuple = []|[{
 
   ignorePath?: (string | string[])
 
+  noIgnore?: (boolean | ("all" | "cli" | "config" | "vcs") | ("all" | "cli" | "config" | "vcs")[])
+
   respectOxfmtDefaultIgnores?: boolean
 
   useCache?: boolean

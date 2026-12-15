@@ -7,12 +7,18 @@ import { workersDir } from '../worker-path'
 import type { Rule } from 'eslint'
 import type { OxfmtWorkerOptions, WorkerFormatResult } from '../types'
 
+/**
+ * Synchronous worker bridge initialized on the first non-virtual file.
+ */
 let formatViaOxfmt: (
   filename: string,
   sourceText: string,
   options?: OxfmtWorkerOptions,
 ) => WorkerFormatResult
 
+/**
+ * Report oxfmt diagnostics and offer fixes for differences in formatted text.
+ */
 export const oxfmt: Rule.RuleModule = {
   meta: {
     defaultOptions: [],
@@ -26,6 +32,28 @@ export const oxfmt: Rule.RuleModule = {
       url: 'https://github.com/ntnyq/eslint-plugin-oxfmt',
     },
   },
+  /**
+   * Register a single formatting pass on the parser's root node.
+   *
+   * @param context - ESLint context for the current file and rule options.
+   * @returns A root listener, or no listeners for processor-extracted fragments.
+   *
+   * @example
+   *
+   * ```typescript
+   * import { rules } from 'eslint-plugin-oxfmt'
+   * import type { Rule } from 'eslint'
+   *
+   * // Delegate formatting to oxfmt except for generated TypeScript files.
+   * const rule: Rule.RuleModule = {
+   *   ...rules.oxfmt,
+   *   create(context) {
+   *     if (context.filename.endsWith('.generated.ts')) return {}
+   *     return rules.oxfmt.create(context)
+   *   },
+   * }
+   * ```
+   */
   create(context) {
     // Skip processor-extracted virtual files.
     // When ESLint processors (e.g. angular-eslint's processInlineTemplates)

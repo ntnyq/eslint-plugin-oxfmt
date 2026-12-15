@@ -110,6 +110,68 @@ it.each(
   },
 )
 
+it.each([
+  { flag: '--no-ignore=vcs', formatted: ['git'], noIgnore: 'vcs' },
+  { flag: '--no-ignore=cli', formatted: ['cli'], noIgnore: 'cli' },
+  { flag: '--no-ignore=config', formatted: ['config'], noIgnore: 'config' },
+  {
+    flag: '--no-ignore=vcs,config',
+    formatted: ['git', 'config'],
+    noIgnore: ['vcs', 'config'],
+  },
+  { flag: '--no-ignore', formatted: ['git', 'cli', 'config'], noIgnore: true },
+] satisfies {
+  flag: string
+  formatted: string[]
+  noIgnore: OxfmtRuleOptions['noIgnore']
+}[])(
+  'matches CLI directory discovery with $flag',
+  async ({ flag, formatted, noIgnore }) => {
+    await withTempProject(async cwd => {
+      const files = ['git', 'cli', 'config']
+
+      await mkdir(join(cwd, 'src'))
+      await mkdir(join(cwd, '.git'))
+      await writeFile(join(cwd, '.gitignore'), 'src/git.js\n')
+      await writeFile(join(cwd, '.prettierignore'), 'src/cli.js\n')
+      await writeFile(
+        join(cwd, '.oxfmtrc.json'),
+        JSON.stringify({
+          ignorePatterns: ['src/config.js'],
+          singleQuote: true,
+        }),
+      )
+
+      for (const file of files) {
+        await writeFile(join(cwd, 'src', `${file}.js`), SOURCE)
+      }
+
+      const cli = spawnSync(
+        process.execPath,
+        [OXFMT_CLI, '--write', flag, 'src'],
+        {
+          cwd,
+          encoding: 'utf8',
+        },
+      )
+
+      expect(cli.status).toBe(0)
+
+      for (const file of files) {
+        const filepath = join(cwd, 'src', `${file}.js`)
+        const expected = formatted.includes(file)
+          ? "export const value = 'hello';\n"
+          : SOURCE
+
+        expect(await readFile(filepath, 'utf8')).toBe(expected)
+        expect(await lintText(cwd, filepath, SOURCE, { noIgnore })).toBe(
+          expected,
+        )
+      }
+    })
+  },
+)
+
 const IGNORE_CASES: {
   expected: string
   name: string
@@ -117,6 +179,21 @@ const IGNORE_CASES: {
   prettierignore?: string
 }[] = [
   { expected: SOURCE, name: 'config patterns by default', options: {} },
+  {
+    expected: DOUBLE_QUOTED,
+    name: 'disabled inline and config patterns with config loading enabled',
+    options: { ignorePatterns: ['*.js'], noIgnore: 'config' },
+  },
+  {
+    expected: DOUBLE_QUOTED,
+    name: 'disabled inline patterns with config loading off',
+    options: { ignorePatterns: ['*.js'], noIgnore: 'config', useConfig: false },
+  },
+  {
+    expected: DOUBLE_QUOTED,
+    name: 'disabled explicit ignore paths',
+    options: { ignorePath: 'missing.ignore', noIgnore: 'all' },
+  },
   {
     expected: SOURCE,
     name: 'config patterns with defaults disabled',

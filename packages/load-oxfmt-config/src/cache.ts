@@ -5,6 +5,7 @@ import { CACHE_MAX_ENTRIES } from './constants'
  *
  * If the promise rejects, the cache entry is removed so future calls can retry.
  *
+ * @template T - Result shared by callers waiting on the same key.
  * @param cache - Map used to store inflight/resolved promises.
  * @param key - Cache key.
  * @param factory - Factory to create the promise when missing.
@@ -22,6 +23,7 @@ export function cachePromise<T>(
   }
 
   const task = factory().catch(error => {
+    // A newer request may have reused the key after this task was evicted.
     if (cache.get(key) === task) {
       cache.delete(key)
     }
@@ -58,7 +60,7 @@ export function getCacheValue<CacheKey, CacheValue>(
 }
 
 /**
- * Build a cache key for config content; prefixes missing entries.
+ * Encode both source paths and the resolution key, using `null` for missing paths.
  *
  * @deprecated Internal cache key format; retained for compatibility.
  *
@@ -66,6 +68,15 @@ export function getCacheValue<CacheKey, CacheValue>(
  * @param editorconfigPath - Resolved editorconfig path.
  * @param resolveKey - Resolution cache key.
  * @returns Cache key for config content cache.
+ *
+ * @example
+ *
+ * ```typescript
+ * import { getConfigCacheKey } from 'load-oxfmt-config'
+ *
+ * const key = getConfigCacheKey('/app/.oxfmtrc.json', undefined, 'static')
+ * console.log(key) // => '["/app/.oxfmtrc.json",null,"static"]'
+ * ```
  */
 export function getConfigCacheKey(
   resolvedPath: string | undefined,
@@ -87,6 +98,14 @@ export function getConfigCacheKey(
  * @param cwd - Current working directory.
  * @param configPath - Optional config path.
  * @returns Cache key for resolve cache.
+ *
+ * @example
+ *
+ * ```typescript
+ * import { getResolveCacheKey } from 'load-oxfmt-config'
+ *
+ * console.log(getResolveCacheKey('/app')) // => '["/app",null]'
+ * ```
  */
 export function getResolveCacheKey(cwd: string, configPath?: string): string {
   return JSON.stringify([cwd, configPath ?? null])

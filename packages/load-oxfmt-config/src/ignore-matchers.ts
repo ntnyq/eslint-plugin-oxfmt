@@ -14,8 +14,17 @@ const ignoreMatcherCache = new Map<string, Promise<Ignore | undefined>>()
  */
 const configIgnoreMatcherCache = new Map<string, Ignore>()
 
+/**
+ * Ignore files whose patterns share a single matching directory.
+ */
 interface IgnoreFileEntry {
+  /**
+   * Directory from which the target path is made relative.
+   */
   baseDir: string
+  /**
+   * Absolute ignore file paths in increasing order of precedence.
+   */
   paths: string[]
 }
 
@@ -45,15 +54,9 @@ interface LoadedIgnoreMatcher {
 export function matchConfigIgnorePatterns(
   filepath: string,
   configDir: string,
-  patterns: unknown,
+  patterns: string[],
   useCache: boolean,
 ) {
-  if (patterns == null) {
-    return false
-  }
-
-  validateConfigIgnorePatterns(patterns)
-
   if (patterns.length === 0) {
     return false
   }
@@ -83,8 +86,16 @@ export function matchConfigIgnorePatterns(
 }
 
 /**
- * Return the ignore file that excludes the target, if any.
- * Each entry combines same-base rules in increasing precedence order.
+ * Evaluate ignore files in order, allowing later rules to undo earlier matches.
+ *
+ * @param filepath - Absolute target path.
+ * @param ignoreFileEntries - Groups of rules in increasing precedence order.
+ * @param useCache - Whether to reuse compiled matchers.
+ * @param options - Controls for explicit ignore files and Git traversal.
+ * @param options.required - Fail on missing files. Defaults to false.
+ * @param options.stopAtIgnoredDirectory - Skip rules inside an excluded directory.
+ * Defaults to false.
+ * @returns Path of the winning ignore file, or undefined when the target is included.
  */
 export async function matchIgnoreFileChain(
   filepath: string,
@@ -113,7 +124,138 @@ export async function matchIgnoreFileChain(
 }
 
 /**
- * Source marks preserve the reason when matching a combined set of rules.
+ * Validate config ignore patterns using oxfmt's path and glob constraints.
+ *
+ * @param patterns - Config ignore patterns.
+ * @throws When patterns are malformed or contain a parent-directory path segment.
+ */
+export function validateConfigIgnorePatterns(
+  patterns: unknown,
+): asserts patterns is string[] {
+  const typeError = 'Invalid ignorePatterns: expected an array of strings.'
+
+  if (!Array.isArray(patterns)) {
+    throw new TypeError(typeError)
+  }
+
+  for (const pattern of patterns) {
+    if (typeof pattern !== 'string') {
+      throw new TypeError(typeError)
+    }
+
+    const pathPart = pattern.startsWith('!') ? pattern.slice(1) : pattern
+    const normalizedPathPart = pathPart.endsWith(String.raw`\ `)
+      ? pathPart
+      : pathPart.trimEnd()
+
+    if (normalizedPathPart.split('/').includes('..')) {
+      throw new Error(
+        `Invalid pattern \`${pattern}\` in \`ignorePatterns\`: \`..\` is not supported, patterns are resolved within the config file's directory`,
+      )
+    }
+
+    if (!pattern.startsWith('#') && !isValidIgnoreGlob(normalizedPathPart)) {
+      throw new Error(
+        `Failed to add ignore pattern \`${pattern}\` from \`ignorePatterns\``,
+      )
+    }
+  }
+}
+
+/**
+ * Check character ranges while looking for the end of a glob character class.
+ *
+ * @param chars - Pattern split into Unicode code points.
+ * @param cursor - Index immediately after the opening bracket.
+ * @returns Closing bracket index, an index at or beyond the end for a literal
+ * opening bracket, or -1 for a descending range.
+ */
+function findIgnoreClassEnd(chars: string[], cursor: number) {
+  if (chars[cursor] === '!' || chars[cursor] === '^') {
+    cursor++
+  }
+
+  // A leading ] is literal. Ranges are ordered by Unicode code point.
+  let start = chars[cursor++]
+
+  while (cursor < chars.length && chars[cursor] !== ']') {
+    const next = chars[cursor++]
+
+    if (next === '-' && cursor < chars.length && chars[cursor] !== ']') {
+      const end = chars[cursor++]
+
+      if (start.codePointAt(0)! > end.codePointAt(0)!) {
+        return -1
+      }
+    } else {
+      start = next
+    }
+  }
+
+  return cursor
+}
+
+/**
+ * The ignore package treats malformed globs as literals. Check the syntax
+ * rejected by oxfmt's globset parser before deciding whether to match.
+ *
+ * @param pattern - Ignore pattern with any leading negation marker removed.
+ * @returns False for unmatched braces, descending ranges, or a dangling escape.
+ */
+function isValidIgnoreGlob(pattern: string) {
+  if (!/[\\{}[]/u.test(pattern)) {
+    return true
+  }
+
+  // A trailing escaped slash is a directory marker in gitignore syntax.
+  const chars = [...(pattern.endsWith('\\/') ? pattern.slice(0, -2) : pattern)]
+  let braceDepth = 0
+  let allowClasses = true
+
+  for (let index = 0; index < chars.length; index++) {
+    const char = chars[index]
+
+    if (char === '\\') {
+      index++
+
+      if (index === chars.length) {
+        return false
+      }
+    } else if (char === '{') {
+      braceDepth++
+    } else if (char === '}') {
+      braceDepth--
+
+      if (braceDepth < 0) {
+        return false
+      }
+    } else if (char === '[' && allowClasses) {
+      const end = findIgnoreClassEnd(chars, index + 1)
+
+      if (end === -1) {
+        return false
+      }
+
+      if (end < chars.length) {
+        index = end
+      } else {
+        // Unclosed [ is literal. Avoid rescanning the suffix for each [.
+        allowClasses = false
+      }
+    }
+  }
+
+  return braceDepth === 0
+}
+
+/**
+ * Mark each rule with its source path so a combined matcher can identify the
+ * file responsible for an exclusion.
+ *
+ * @param paths - Ignore files to read in increasing precedence order.
+ * @param useCache - Whether to reuse a matcher for this list and missing-file policy.
+ * @param required - Whether missing files should cause the read to fail.
+ * @returns Combined matcher, or undefined if all optional files are missing.
  */
 function loadIgnoreMatcher(
   paths: string[],
@@ -192,37 +334,4 @@ function matchLoadedIgnoreMatchers(
   }
 
   return ignoredBy
-}
-
-/**
- * Validate config ignore patterns using oxfmt's path constraints.
- *
- * @param patterns - Config ignore patterns.
- * @throws When a pattern contains a parent-directory path segment.
- */
-function validateConfigIgnorePatterns(
-  patterns: unknown,
-): asserts patterns is string[] {
-  const typeError = 'Invalid ignorePatterns: expected an array of strings.'
-
-  if (!Array.isArray(patterns)) {
-    throw new TypeError(typeError)
-  }
-
-  for (const pattern of patterns) {
-    if (typeof pattern !== 'string') {
-      throw new TypeError(typeError)
-    }
-
-    const pathPart = pattern.startsWith('!') ? pattern.slice(1) : pattern
-    const normalizedPathPart = pathPart.endsWith(String.raw`\ `)
-      ? pathPart
-      : pathPart.trimEnd()
-
-    if (normalizedPathPart.split('/').includes('..')) {
-      throw new Error(
-        `Invalid pattern \`${pattern}\` in \`ignorePatterns\`: \`..\` is not supported, patterns are resolved within the config file's directory`,
-      )
-    }
-  }
 }

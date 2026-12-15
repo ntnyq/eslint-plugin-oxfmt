@@ -24,7 +24,7 @@ Maintained in the [eslint-plugin-oxfmt monorepo](https://github.com/ntnyq/eslint
 
 - **ESLint**: `^9.5.0 || ^10.0.0` (Only supports ESLint flat config)
 - **Node.js**: `^22.13.0 || >=24`
-- **oxfmt**: `>= 0.82.0`
+- **oxfmt**: `>= 0.83.0`
 
 The monorepo migration aligns the Node.js requirement with `load-oxfmt-config`; Node.js 20 is no longer supported.
 
@@ -168,12 +168,31 @@ All options are optional and default to sensible values.
 | `configPath`                 | `string`                                         | —       | Custom path to an oxfmt config file. Relative paths resolve from ESLint `cwd`; absolute paths are used as-is. Explicit `configPath` accepts `.json`, `.jsonc`, `.ts`, `.mts`, `.cts`, `.js`, `.mjs`, `.cjs`. |
 | `editorconfig`               | `boolean \| { onlyCwd?: boolean; cwd?: string }` | `true`  | Control `.editorconfig` loading. Use `false` to disable, or object form for advanced resolution strategy.                                                                                                    |
 | `ignorePath`                 | `string \| string[]`                             | —       | Ignore file path(s) for CLI-style ignore resolution (same role as CLI `--ignore-path`).                                                                                                                      |
+| `noIgnore`                   | `boolean \| IgnoreKind \| IgnoreKind[]`          | `false` | Disable selected ignore sources, matching the CLI `--no-ignore` flag.                                                                                                                                        |
 | `withNodeModules`            | `boolean`                                        | `false` | Include files under `node_modules` during ignore checks.                                                                                                                                                     |
 | `disableNestedConfig`        | `boolean`                                        | `false` | Disable nested config discovery and resolve config from `cwd` / `configPath` only.                                                                                                                           |
 | `respectOxfmtDefaultIgnores` | `boolean`                                        | `true`  | Respect oxfmt default ignores (`.gitignore`, `.prettierignore`, default ignored directories, default ignored lockfiles).                                                                                     |
 
 > Note: `cwd` is taken from ESLint automatically; you usually do not need to set it manually.
 > `.editorconfig` merge behavior follows oxfmt's documented strategy: https://oxc.rs/docs/guide/usage/formatter/config#editorconfig
+
+### Ignore sources
+
+Set the rule option `noIgnore` to one of the following values or an array of
+them. For example, `noIgnore: ['vcs', 'config']` corresponds to
+`--no-ignore=vcs,config` and keeps ignore files from the `cli` group active.
+
+| IgnoreKind | Sources disabled                                  |
+| ---------- | ------------------------------------------------- |
+| `'vcs'`    | `.gitignore` and `.git/info/exclude`              |
+| `'cli'`    | `.prettierignore` and explicit `ignorePath` files |
+| `'config'` | Rule and config `ignorePatterns`                  |
+| `'all'`    | All three groups, equivalent to `true`            |
+
+Built-in directory and lockfile exclusions still apply. Use `withNodeModules: true`
+to include dependencies. With `useConfig` enabled, the plugin still loads
+formatting options and overrides. It validates config `ignorePatterns` even
+when `noIgnore` disables matching.
 
 ### Config Discovery & Precedence
 
@@ -303,7 +322,7 @@ Tip: `jsdoc: true` is equivalent to enabling JSDoc with default settings.
 | `sortImports`     | `boolean \| object` | disabled | Experimental import sorting configuration                                    |
 | `sortPackageJson` | `boolean \| object` | `true`   | Experimental package.json sorting (object form: `{ sortScripts?: boolean }`) |
 | `sortTailwindcss` | `boolean \| object` | disabled | Experimental Tailwind CSS class sorting (enable with `{}` for defaults)      |
-| `astro`           | `boolean \| object` | disabled | Enable/configure Astro formatting; requires `@astrojs/compiler-rs`           |
+| `astro`           | `boolean \| object` | native   | Configure `.astro` files and opt into Astro code blocks in MDX               |
 | `svelte`          | `boolean \| object` | disabled | Enable/configure `.svelte` formatting via `prettier-plugin-svelte`           |
 
 #### Import sorting (`sortImports`)
@@ -423,8 +442,13 @@ change ESLint file discovery or enable optional formatters automatically.
 
 ### Astro options
 
-Install `@astrojs/compiler-rs` alongside this plugin, then set `astro: true`
-or an object. The compiler is an optional peer dependency.
+Oxfmt formats `.astro` files natively with no extra dependencies, even with
+`astro: false`. To skip these files, use `ignorePatterns: ['**/*.astro']`.
+Setting `astro: true` resets inherited Astro options to their defaults.
+
+Astro code blocks in MDX are disabled by default. To format them, install the
+optional peer `@astrojs/compiler-rs` (`^0.5.0 || ^0.6.0`) and set `astro: true`
+or pass an Astro options object. Set `astro: false` to disable them in an override.
 
 | Option                  | Type                        | Default | Description                                                                                              |
 | ----------------------- | --------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
@@ -432,10 +456,12 @@ or an object. The compiler is an optional peer dependency.
 | `astro.compressHTML`    | `'jsx' \| 'html' \| 'none'` | `'jsx'` | Match Astro compiler whitespace collapsing                                                               |
 | `astro.skipFrontmatter` | `boolean`                   | `false` | Preserve frontmatter without formatting                                                                  |
 
-`astro: false` disables Astro formatting, including in overrides. `astro: true`
-resets inherited Astro options to defaults. With
-`embeddedLanguageFormatting: 'off'`, Astro frontmatter is still formatted by
-Prettier; use `astro.skipFrontmatter` to preserve it.
+With `astro.compressHTML: 'jsx'`, template attributes follow `jsxSingleQuote`.
+The `'html'` and `'none'` modes use HTML layout and honor `htmlWhitespaceSensitivity`.
+
+With `embeddedLanguageFormatting: 'off'`, Oxfmt preserves `<script>` and `<style>`
+bodies and still formats frontmatter and `{}` expressions. Set
+`astro.skipFrontmatter: true` to preserve frontmatter.
 
 ## File-specific overrides
 

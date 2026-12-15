@@ -19,6 +19,7 @@ export const WORKER_CONTROL_KEYS = [
   'disableNestedConfig',
   'editorconfig',
   'ignorePath',
+  'noIgnore',
   'respectOxfmtDefaultIgnores',
   'useCache',
   'useCliConfig',
@@ -158,5 +159,17 @@ export function validateWorkerOptions(controlOptions) {
     throw new TypeError(
       'oxfmt worker requires "ignorePath" to be a string or string array when provided.',
     )
+  }
+
+  const { noIgnore } = controlOptions
+
+  if (noIgnore != null && typeof noIgnore !== 'boolean') {
+    const kinds = Array.isArray(noIgnore) ? noIgnore : [noIgnore]
+
+    if (kinds.some(kind => !['all', 'cli', 'config', 'vcs'].includes(kind))) {
+      throw new TypeError(
+        'oxfmt worker requires "noIgnore" to be a boolean, an ignore kind or an array of ignore kinds.',
+      )
+    }
   }
 }

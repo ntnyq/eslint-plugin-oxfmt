@@ -3,6 +3,9 @@ import { meta } from './meta'
 import { rules } from './rules'
 import type { PluginOxfmt } from './types'
 
+/**
+ * ESLint plugin shared by the default export and the bundled flat configs.
+ */
 export const plugin: PluginOxfmt = {
   configs,
   meta,

@@ -62,6 +62,11 @@ export function isConfigObject(value: unknown): value is OxfmtOptions {
 
 /**
  * Load a JS/TS configuration using the module format's cache semantics.
+ *
+ * @param resolvedPath - Absolute path to the configuration module.
+ * @param useCache - Whether the loader may reuse cached module exports.
+ * @param validateConfig - Check the exported object before returning it to callers.
+ * @returns Validated CommonJS export or module default export.
  */
 export async function loadConfigModule(
   resolvedPath: string,
@@ -311,6 +316,10 @@ function isJavaScriptLoaderFallbackError(
 /**
  * Reuse Node's module cache, rolling back newly loaded CommonJS dependencies
  * when config validation fails.
+ *
+ * @param resolvedPath - Absolute path to a `.js` or `.cjs` entry.
+ * @param validateConfig - Check the config before retaining the CommonJS entry.
+ * @returns Validated options from Node or the jiti fallback.
  */
 async function loadCachedJavaScriptConfig(
   resolvedPath: string,

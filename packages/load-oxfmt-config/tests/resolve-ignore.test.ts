@@ -6,6 +6,58 @@ import { isOxfmtIgnored } from '../src'
 import { fixturePath, withTempDir } from './helpers'
 
 describe('isOxfmtIgnored', () => {
+  it('disables selected sources without changing precedence or cached matchers', async () => {
+    await withTempDir('oxfmt-no-ignore-', async cwd => {
+      const options = { cwd, filepath: 'a.js', ignorePath: 'custom.ignore' }
+
+      await mkdir(join(cwd, '.git', 'info'), { recursive: true })
+      await writeFile(join(cwd, '.git', 'info', 'exclude'), 'a.js\n')
+      await writeFile(join(cwd, 'custom.ignore'), 'a.js\n')
+      await writeFile(join(cwd, '.oxfmtrc.json'), '{"ignorePatterns":["a.js"]}')
+
+      expect(await isOxfmtIgnored({ ...options, noIgnore: 'vcs' })).toEqual({
+        ignored: true,
+        reason: 'ignore-path',
+      })
+      expect(
+        await isOxfmtIgnored({ ...options, noIgnore: ['vcs', 'cli'] }),
+      ).toEqual({
+        ignored: true,
+        reason: 'config-ignore-patterns',
+      })
+      expect(await isOxfmtIgnored({ ...options, noIgnore: true })).toEqual({
+        ignored: false,
+      })
+      expect(await isOxfmtIgnored({ ...options, noIgnore: false })).toEqual({
+        ignored: true,
+        reason: 'git-info-exclude',
+      })
+    })
+  })
+
+  it('keeps built-in exclusions when all ignore sources are disabled', async () => {
+    await withTempDir('oxfmt-no-ignore-', async cwd => {
+      const options = {
+        cwd,
+        ignorePath: 'missing.ignore',
+        noIgnore: 'all',
+      } as const
+
+      expect(
+        await isOxfmtIgnored({ ...options, filepath: 'node_modules/a.js' }),
+      ).toEqual({
+        ignored: true,
+        reason: 'default-dir',
+      })
+      expect(
+        await isOxfmtIgnored({ ...options, filepath: 'pnpm-lock.yaml' }),
+      ).toEqual({
+        ignored: true,
+        reason: 'lockfile',
+      })
+    })
+  })
+
   it('ignores default node_modules directory and can opt in with option withNodeModules', async () => {
     await withTempDir('oxfmt-ignore-default-', async cwd => {
       const filepath = join(cwd, 'node_modules', 'pkg', 'index.js')
@@ -607,9 +659,54 @@ describe('isOxfmtIgnored', () => {
         await expect(isOxfmtIgnored({ cwd, filepath: 'a.js' })).rejects.toThrow(
           'Invalid ignorePatterns: expected an array of strings',
         )
+        await expect(
+          isOxfmtIgnored({ cwd, filepath: 'a.js', noIgnore: 'all' }),
+        ).rejects.toThrow(
+          'Invalid ignorePatterns: expected an array of strings',
+        )
       })
     },
   )
+
+  it.each(['**/*.{js,ts', '!src/}', '[z-a].js', 'src/file\\'])(
+    'rejects invalid ignore glob %s even when matching is disabled',
+    async pattern => {
+      await withTempDir('oxfmt-ignore-glob-', async cwd => {
+        await writeFile(
+          join(cwd, '.oxfmtrc.json'),
+          JSON.stringify({ ignorePatterns: [pattern] }),
+        )
+
+        for (const noIgnore of [false, true]) {
+          await expect(
+            isOxfmtIgnored({ cwd, filepath: 'a.js', noIgnore }),
+          ).rejects.toThrow('Failed to add ignore pattern')
+        }
+      })
+    },
+  )
+
+  it('accepts escaped and nested braces, literal brackets and comments', async () => {
+    await withTempDir('oxfmt-ignore-glob-', async cwd => {
+      const ignorePatterns = [
+        'src/\\{',
+        'src/\\}',
+        '**/*.{js,{ts,tsx}}',
+        'src/[{]',
+        'src/[]}]',
+        'src/[',
+        '# comment {',
+      ]
+
+      await writeFile(
+        join(cwd, '.oxfmtrc.json'),
+        JSON.stringify({ ignorePatterns }),
+      )
+      expect(
+        await isOxfmtIgnored({ cwd, filepath: 'a.js', noIgnore: 'config' }),
+      ).toEqual({ ignored: false })
+    })
+  })
 
   it('applies config ignorePatterns with gitignore directory semantics', async () => {
     await withTempDir('oxfmt-ignore-config-gitignore-dir-', async cwd => {
@@ -702,6 +799,9 @@ describe('isOxfmtIgnored', () => {
         ).rejects.toThrow(
           /Invalid pattern .* in `ignorePatterns`: `\.\.` is not supported/u,
         )
+        await expect(
+          isOxfmtIgnored({ cwd, filepath, noIgnore: ['vcs', 'config'] }),
+        ).rejects.toThrow('`..` is not supported')
       })
     },
   )

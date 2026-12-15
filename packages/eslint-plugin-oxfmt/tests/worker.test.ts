@@ -43,6 +43,14 @@ it('should require ignorePath to be a string or string array when provided', () 
   )
 })
 
+it('should reject unknown noIgnore sources', () => {
+  expect(() =>
+    runWorker('test.js', 'const value = 1;', {
+      noIgnore: ['config', 'unknown'],
+    } as unknown as OxfmtWorkerOptions),
+  ).toThrow('oxfmt worker requires "noIgnore"')
+})
+
 it('should require withNodeModules to be a boolean when provided', () => {
   expect(() =>
     runWorker('test.js', 'const value = 1;', {

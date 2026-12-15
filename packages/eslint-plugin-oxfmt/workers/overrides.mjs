@@ -77,7 +77,10 @@ function mergeOptionObjects(base, overlay) {
     ...Object.entries(overlay)
       .filter(([, value]) => value != null)
       .map(([key, value]) => {
-        /** @type {unknown} */
+        /**
+         * Narrow the inherited value before recursively merging nested options.
+         * @type {unknown}
+         */
         const inherited = Reflect.get(base, key)
 
         return [

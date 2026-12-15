@@ -14,10 +14,8 @@ export interface EditorconfigOption {
   /**
    * Override the directory from which `.editorconfig` resolution starts.
    *
-   * When set, `.editorconfig` is searched from this directory instead of from
-   * the config lookup directory. This is useful when the oxfmt config path is
-   * pre-resolved and EditorConfig should still be resolved from another
-   * directory, such as each file's directory.
+   * Relative paths resolve from `process.cwd()`. This takes precedence over
+   * the starting directory selected by `useCliConfig`.
    */
   cwd?: string
   /**
@@ -34,19 +32,19 @@ export interface EditorconfigOption {
  */
 export interface IsOxfmtIgnoredOptions {
   /**
-   * File path to test.
+   * File path to test, absolute or relative to `cwd`.
    */
   filepath: string
   /**
-   * Explicit oxfmt config path.
+   * Explicit oxfmt config path, absolute or relative to `cwd`.
    *
    * When provided, nested config lookup is disabled (same as oxfmt CLI -c).
    */
   configPath?: string
   /**
-   * Current working directory.
+   * Base directory for relative paths and the default `.prettierignore` lookup.
    *
-   * Also the base directory for default `.prettierignore` lookup.
+   * @default process.cwd()
    */
   cwd?: string
   /**
@@ -63,7 +61,8 @@ export interface IsOxfmtIgnoredOptions {
    */
   ignorePath?: string | string[]
   /**
-   * Whether to include ignore patterns defined in the config file.
+   * Validate and match the resolved config's ignore patterns. Setting this
+   * to false still loads the config unless `loadConfigForIgnorePatterns` is false.
    *
    * @default true
    */
@@ -87,6 +86,13 @@ export interface IsOxfmtIgnoredOptions {
    * Global ignores still run first. Ignored when loadConfigForIgnorePatterns is false.
    */
   loadedConfig?: LoadOxfmtConfigResult
+  /**
+   * Disable selected CLI ignore sources. true disables all three sources.
+   * Built-in directory and lockfile exclusions still apply.
+   *
+   * @default false
+   */
+  noIgnore?: boolean | IgnoreKind | IgnoreKind[]
   /**
    * Whether to use in-memory cache.
    *
@@ -127,11 +133,14 @@ export interface IsOxfmtIgnoredResult {
  */
 export interface LoadOxfmtConfigOptions {
   /**
-   * Path to the configuration file.
+   * Explicit config path, absolute or relative to `cwd`. Bypasses discovery.
    */
   configPath?: string
   /**
-   * Current working directory.
+   * Base for relative file and config paths and the starting directory
+   * for discovery when no target file is specified.
+   *
+   * @default process.cwd()
    */
   cwd?: string
   /**
@@ -143,18 +152,18 @@ export interface LoadOxfmtConfigOptions {
   disableNestedConfig?: boolean
   /**
    * Control `.editorconfig` reading.
-   * - `true` (default): read and merge `.editorconfig`, walking up from the config
-   *   file's directory (or `cwd` when no config path is given).
+   * - `true` (default): merge the nearest file found by walking up from the
+   *   config lookup directory or the directory of an explicit `configPath`.
+   *   With `useCliConfig`, start at `cwd`.
    * - `false`: disable `.editorconfig` reading entirely.
-   * - `EditorconfigOption`: enable with additional settings (e.g. `onlyCwd`).
+   * - `EditorconfigLoadOptions`: customize the starting directory or limit traversal.
    *
    * @default true
    */
   editorconfig?: boolean | EditorconfigLoadOptions
   /**
-   * File path being formatted. When provided (and `configPath` is not set),
-   * config discovery starts from this file's directory to match oxfmt nested
-   * config behavior.
+   * File being formatted, absolute or relative to `cwd`. Discovery starts in
+   * its directory unless `configPath` or `disableNestedConfig` overrides it.
    */
   filepath?: string
   /**
@@ -232,7 +241,13 @@ export interface OxfmtOptions extends FormatConfig {
    */
   ignorePatterns?: string[]
   /**
-   * Array of format option overrides.
+   * Ordered overrides for consumers to apply. Later matches take precedence.
    */
   overrides?: OxfmtConfigOverride[]
 }
+
+/**
+ * Selects which CLI ignore files, config patterns, or Git exclusions to skip.
+ * The `all` value disables all three sources.
+ */
+type IgnoreKind = 'all' | 'cli' | 'config' | 'vcs'

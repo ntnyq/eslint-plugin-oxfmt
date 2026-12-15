@@ -6,6 +6,7 @@ import { collectGitignorePaths, resolveGitInfoExcludePath } from './git-ignore'
 import {
   matchConfigIgnorePatterns,
   matchIgnoreFileChain,
+  validateConfigIgnorePatterns,
 } from './ignore-matchers'
 import { loadOxfmtConfig } from './load-config'
 import { splitPathSegments } from './path'
@@ -18,21 +19,18 @@ import type { IsOxfmtIgnoredOptions, IsOxfmtIgnoredResult } from './types'
  * @returns Ignore status with optional reason.
  *
  * @example
- * ```ts
+ *
+ * ```typescript
  * import { isOxfmtIgnored } from 'load-oxfmt-config'
  *
- * const result = await isOxfmtIgnored({
- *   cwd: process.cwd(),
- *   filepath: 'src/generated/file.ts',
- * })
+ * const result = await isOxfmtIgnored({ filepath: 'node_modules/pkg/index.js' })
+ * console.log(result) // => { ignored: true, reason: 'default-dir' }
  * ```
  */
 export async function isOxfmtIgnored(
   options: IsOxfmtIgnoredOptions,
 ): Promise<IsOxfmtIgnoredResult> {
   const useCache = options.useCache !== false
-  const includeConfigIgnorePatterns =
-    options.includeConfigIgnorePatterns !== false
   const loadConfigForIgnorePatterns =
     options.loadConfigForIgnorePatterns !== false
   const cwd = resolve(options.cwd ?? process.cwd())
@@ -72,13 +70,27 @@ export async function isOxfmtIgnored(
       useCache,
     }))
 
+  const { ignorePatterns } = configResult.config
+
   if (
-    includeConfigIgnorePatterns &&
-    configResult.dirname &&
+    options.includeConfigIgnorePatterns === false ||
+    !configResult.dirname ||
+    ignorePatterns == null
+  ) {
+    return {
+      ignored: false,
+    }
+  }
+
+  // The CLI validates config patterns even when --no-ignore disables matching.
+  validateConfigIgnorePatterns(ignorePatterns)
+
+  if (
+    !isIgnoreDisabled(options.noIgnore, 'config') &&
     matchConfigIgnorePatterns(
       filepath,
       configResult.dirname,
-      configResult.config.ignorePatterns,
+      ignorePatterns,
       useCache,
     )
   ) {
@@ -114,6 +126,26 @@ function isDefaultIgnoredDir(
 }
 
 /**
+ * Check whether a source is disabled individually or as part of `all`.
+ *
+ * @param noIgnore - Boolean switch, source name, or list of sources to skip.
+ * @param kind - Source being considered for this file.
+ * @returns True if matching should be skipped for this source.
+ */
+function isIgnoreDisabled(
+  noIgnore: IsOxfmtIgnoredOptions['noIgnore'],
+  kind: 'cli' | 'config' | 'vcs',
+) {
+  if (Array.isArray(noIgnore)) {
+    return noIgnore.includes('all') || noIgnore.includes(kind)
+  }
+
+  return typeof noIgnore === 'boolean'
+    ? noIgnore
+    : noIgnore === 'all' || noIgnore === kind
+}
+
+/**
  * Check whether a file is a default ignored lockfile.
  *
  * @param filepath - Absolute file path.
@@ -138,9 +170,9 @@ async function resolveDefaultIgnores(
   options: IsOxfmtIgnoredOptions,
   useCache: boolean,
 ): Promise<IsOxfmtIgnoredResult> {
-  const ignorePaths = isString(options.ignorePath)
-    ? [options.ignorePath]
-    : (options.ignorePath ?? [])
+  const useCliIgnores = !isIgnoreDisabled(options.noIgnore, 'cli')
+  const ignorePath = useCliIgnores ? options.ignorePath : undefined
+  const ignorePaths = isString(ignorePath) ? [ignorePath] : (ignorePath ?? [])
   const explicitIgnoreEntries = ignorePaths.map(ignorePath => {
     const path = isAbsolute(ignorePath) ? ignorePath : resolve(cwd, ignorePath)
 
@@ -149,6 +181,7 @@ async function resolveDefaultIgnores(
       paths: [path],
     }
   })
+  // Validate required files even when a built-in exclusion will take precedence.
   const explicitIgnoreMatch = explicitIgnoreEntries.length
     ? await matchIgnoreFileChain(filepath, explicitIgnoreEntries, useCache, {
         required: true,
@@ -173,6 +206,52 @@ async function resolveDefaultIgnores(
     }
   }
 
+  if (!isIgnoreDisabled(options.noIgnore, 'vcs')) {
+    const gitResult = await resolveGitIgnores(filepath, useCache)
+
+    if (gitResult.ignored) {
+      return gitResult
+    }
+  }
+
+  if (explicitIgnoreMatch) {
+    return {
+      ignored: true,
+      reason: 'ignore-path',
+    }
+  }
+
+  if (
+    useCliIgnores &&
+    explicitIgnoreEntries.length === 0 &&
+    (await matchIgnoreFileChain(
+      filepath,
+      [{ baseDir: cwd, paths: [resolve(cwd, '.prettierignore')] }],
+      useCache,
+    ))
+  ) {
+    return {
+      ignored: true,
+      reason: 'prettierignore',
+    }
+  }
+
+  return {
+    ignored: false,
+  }
+}
+
+/**
+ * Apply Git exclusions from the repository root toward the target file.
+ *
+ * @param filepath - Absolute path to test against repository and directory rules.
+ * @param useCache - Whether to reuse Git discovery results and compiled rules.
+ * @returns Ignore status and the source of the winning exclusion, if any.
+ */
+async function resolveGitIgnores(
+  filepath: string,
+  useCache: boolean,
+): Promise<IsOxfmtIgnoredResult> {
   const { paths: gitignorePaths, repoRoot } = await collectGitignorePaths(
     filepath,
     useCache,
@@ -202,27 +281,6 @@ async function resolveDefaultIgnores(
       ignored: true,
       reason:
         gitignoreMatch === infoExcludePath ? 'git-info-exclude' : 'gitignore',
-    }
-  }
-
-  if (explicitIgnoreMatch) {
-    return {
-      ignored: true,
-      reason: 'ignore-path',
-    }
-  }
-
-  if (
-    explicitIgnoreEntries.length === 0 &&
-    (await matchIgnoreFileChain(
-      filepath,
-      [{ baseDir: cwd, paths: [resolve(cwd, '.prettierignore')] }],
-      useCache,
-    ))
-  ) {
-    return {
-      ignored: true,
-      reason: 'prettierignore',
     }
   }
 

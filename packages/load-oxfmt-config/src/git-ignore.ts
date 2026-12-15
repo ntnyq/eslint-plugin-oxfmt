@@ -3,20 +3,41 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { cachePromise } from './cache'
 
 /**
- * Git discovery is shared by files in the same directory and bounded like config caches.
- * Bypassing caches also bypasses cached missing Git entries and worktree pointers.
+ * Nearest Git root for each directory searched, including unsuccessful lookups.
  */
 const repoRootCache = new Map<string, Promise<string | undefined>>()
+
+/**
+ * Candidate ignore files shared by targets in the same directory.
+ */
 const gitignorePathsCache = new Map<string, Promise<GitignorePaths>>()
+
+/**
+ * Location of `info/exclude` after resolving Git directory pointers for each root.
+ */
 const infoExcludePathCache = new Map<string, Promise<string | undefined>>()
 
+/**
+ * Git ignore candidates and the boundary used to collect them.
+ */
 interface GitignorePaths {
+  /**
+   * Potential `.gitignore` paths from the target directory up to the Git or
+   * filesystem root. The matcher checks which files exist.
+   */
   paths: string[]
+  /**
+   * Nearest ancestor containing a `.git` entry, or undefined outside a repository.
+   */
   repoRoot: string | undefined
 }
 
 /**
  * Collect source-relative ignore files without repeating Git discovery for sibling files.
+ *
+ * @param filepath - Absolute path of the file being checked.
+ * @param useCache - Whether to reuse directory and repository lookups.
+ * @returns Candidate paths in nearest-first order and the enclosing repository root.
  */
 export function collectGitignorePaths(
   filepath: string,
@@ -32,6 +53,10 @@ export function collectGitignorePaths(
 
 /**
  * Resolve a repository's info exclude file, including worktree common directories.
+ *
+ * @param repoRoot - Working tree directory containing the `.git` entry.
+ * @param useCache - Whether to reuse a previously resolved location.
+ * @returns Candidate path, or undefined when the Git directory cannot be located.
  */
 export function resolveGitInfoExcludePath(
   repoRoot: string,
@@ -48,6 +73,7 @@ export function resolveGitInfoExcludePath(
  * Find the nearest git repo root by walking up from a start directory.
  *
  * @param fromDir - Directory to start from.
+ * @param useCache - Whether to reuse lookups for each ancestor visited.
  * @returns Repo root directory, or undefined when no git boundary is found.
  */
 function findGitRepoRoot(
