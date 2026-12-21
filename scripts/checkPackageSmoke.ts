@@ -85,22 +85,30 @@ try {
   writeFileSync(
     join(cwd, 'eslint.config.mjs'),
     `import { cliParity, recommended } from 'eslint-plugin-oxfmt'
-export default [cliParity, { ...recommended, files: ['**/*.astro'] }]
+export default [cliParity, { ...recommended, files: ['**/*.{astro,svelte}'] }]
 `,
   )
   writeFileSync(join(cwd, '.oxfmtrc.json'), '{"singleQuote":true}\n')
   writeFileSync(join(cwd, 'example.js'), 'export const value="hello"\n')
-  // Native Astro formatting works without the optional MDX compiler peer.
-  writeFileSync(join(cwd, 'example.astro'), '<div>{value+1}</div>')
-  runPnpm(['exec', 'eslint', '--fix', 'example.js', 'example.astro'], cwd)
+  // Native formatting works without the optional MDX compiler peers.
+  const components = ['example.astro', 'example.svelte']
+
+  for (const file of components) {
+    writeFileSync(join(cwd, file), '<div>{value+1}</div>')
+  }
+
+  runPnpm(['exec', 'eslint', '--fix', 'example.js', ...components], cwd)
   assert.equal(
     readFileSync(join(cwd, 'example.js'), 'utf8'),
     "export const value = 'hello';\n",
   )
-  assert.equal(
-    readFileSync(join(cwd, 'example.astro'), 'utf8'),
-    '<div>{value + 1}</div>\n',
-  )
+
+  for (const file of components) {
+    assert.equal(
+      readFileSync(join(cwd, file), 'utf8'),
+      '<div>{value + 1}</div>\n',
+    )
+  }
 
   writeFileSync(
     join(cwd, 'consumer.ts'),
@@ -109,7 +117,9 @@ import type { OxfmtRuleOptionsTuple } from 'eslint-plugin-oxfmt/rule-options'
 import { loadOxfmtConfig, type OxfmtOptions } from 'load-oxfmt-config'
 
 export const configs = [cliParity]
-const options: OxfmtRuleOptions = { singleQuote: true }
+const options: OxfmtRuleOptions = { singleQuote: true, svelte: { sortOrder: 'none' } }
+// @ts-expect-error A custom order must include all four Svelte sections.
+const invalid: OxfmtRuleOptions = { svelte: { sortOrder: 'scripts-markup' } }
 export const ruleOptions: OxfmtRuleOptionsTuple = [options]
 export const config: OxfmtOptions = (await loadOxfmtConfig()).config
 `,

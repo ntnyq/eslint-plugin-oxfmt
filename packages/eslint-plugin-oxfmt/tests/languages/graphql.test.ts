@@ -14,7 +14,7 @@ run({
       code: String.raw`{ field(arg: "\u{1F600}") }`,
       filename: 'braced-unicode-escape.graphql',
       options: [{ insertFinalNewline: false, useConfig: false }],
-      output: '{\n  field(arg: "😀")\n}',
+      output: '{\n  field(arg: "\\u{1F600}")\n}',
     },
   ],
 })

@@ -24,7 +24,7 @@ Maintained in the [eslint-plugin-oxfmt monorepo](https://github.com/ntnyq/eslint
 
 - **ESLint**: `^9.5.0 || ^10.0.0` (Only supports ESLint flat config)
 - **Node.js**: `^22.13.0 || >=24`
-- **oxfmt**: `>= 0.83.0`
+- **oxfmt**: `>= 0.84.0`
 
 The monorepo migration aligns the Node.js requirement with `load-oxfmt-config`; Node.js 20 is no longer supported.
 
@@ -323,7 +323,7 @@ Tip: `jsdoc: true` is equivalent to enabling JSDoc with default settings.
 | `sortPackageJson` | `boolean \| object` | `true`   | Experimental package.json sorting (object form: `{ sortScripts?: boolean }`) |
 | `sortTailwindcss` | `boolean \| object` | disabled | Experimental Tailwind CSS class sorting (enable with `{}` for defaults)      |
 | `astro`           | `boolean \| object` | native   | Configure `.astro` files and opt into Astro code blocks in MDX               |
-| `svelte`          | `boolean \| object` | disabled | Enable/configure `.svelte` formatting via `prettier-plugin-svelte`           |
+| `svelte`          | `boolean \| object` | native   | Configure `.svelte` files and opt into Svelte code blocks in MDX             |
 
 #### Import sorting (`sortImports`)
 
@@ -439,6 +439,26 @@ associations entirely; `associations: []` clears them. `useConfig: false` keeps
 inline associations active. Ignores, EditorConfig, and overrides use the original
 file path. Upstream's excluded lockfiles remain excluded. Associations do not
 change ESLint file discovery or enable optional formatters automatically.
+
+### Svelte options
+
+Oxfmt formats `.svelte` files natively, even with `svelte: false`. To skip these
+files, use `ignorePatterns: ['**/*.svelte']`. Setting `svelte: true` resets
+inherited Svelte options to their defaults.
+
+With `embeddedLanguageFormatting: 'off'`, Oxfmt preserves the contents of
+`<script>` and `<style>` but still formats template expressions and block
+headers such as `{#if count > 0}`.
+
+To format Svelte code blocks in MDX, install the optional peer `svelte` (`^5.0.0`)
+and set `svelte: true` or pass an options object. These blocks are disabled by
+default and can be disabled in an override with `svelte: false`.
+
+| Option                        | Type      | Default                           | Description                                                                                                   |
+| ----------------------------- | --------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `svelte.allowShorthand`       | `boolean` | `true`                            | Allow shorthand when the attribute and expression names match                                                 |
+| `svelte.indentScriptAndStyle` | `boolean` | `true`                            | Indent code inside script and style tags                                                                      |
+| `svelte.sortOrder`            | `string`  | `'options-scripts-markup-styles'` | Join all four section names with hyphens in the desired order, or use `'none'` to preserve the original order |
 
 ### Astro options
 

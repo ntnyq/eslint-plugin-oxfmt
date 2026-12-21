@@ -292,6 +292,32 @@ result = (value as Factory)<T>;
     source: ' \t\r\n',
   },
   {
+    expected: '<script setup>\nconst data = await fetch(url);\n</script>\n',
+    filename: 'await.vue',
+    name: 'top-level await across a line break in Vue script setup',
+    source: '<script setup>const data=await\nfetch(url)</script>',
+  },
+  {
+    expected: "<pre title='hey'>hello</pre>\n",
+    filename: 'pre.astro',
+    name: 'JSX quotes on whitespace-sensitive Astro elements',
+    options: { jsxSingleQuote: true },
+    source: '<pre title="hey">hello</pre>',
+  },
+  {
+    expected: '<p><!-- prettier-ignore --><SPAN   id="x">hi</SPAN></p>\n',
+    filename: 'ignored.html',
+    name: 'original tag case after an inline prettier-ignore comment',
+    source: '<p><!-- prettier-ignore --><SPAN   id="x">hi</SPAN></p>',
+  },
+  {
+    expected: 'with (\n  alpha &&\n  beta &&\n  gamma\n) {\n}\n',
+    filename: 'with.js',
+    name: 'indentation of a multiline logical expression in a with statement',
+    options: { printWidth: 20 },
+    source: 'with (alpha && beta && gamma) {}',
+  },
+  {
     filename: 'generic.astro',
     name: 'TSX generic arrow commas in Astro frontmatter and scripts',
     options: { astro: true },

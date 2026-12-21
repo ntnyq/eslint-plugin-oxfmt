@@ -433,20 +433,30 @@ it('reports invalid Astro expressions at the original UTF-16 location', async ()
   })
 })
 
-it('reports the real filename when an associated plugin is disabled', async () => {
+it('formats files associated with Svelte even when svelte is false', async () => {
   await withTempProject(async cwd => {
-    const result = await lint(cwd, 'app.conf', '<div />', {
+    const result = await lint(cwd, 'app.conf', '<div>{count+1}</div>', {
+      associations: [{ files: ['*.conf'], language: 'svelte' }],
+      svelte: false,
       useConfig: false,
-      associations: [
-        {
-          files: ['*.conf'],
-          language: 'svelte',
-        },
-      ],
     })
 
-    expect(result.messages[0]?.message).toContain(join(cwd, 'app.conf'))
-    expect(result.messages[0]?.message).not.toContain('__oxfmt__')
+    expect(result.messages).toEqual([])
+    expect(result.output).toBe('<div>{count + 1}</div>\n')
+  })
+})
+
+it('reports Svelte syntax errors without exposing the synthetic filename', async () => {
+  await withTempProject(async cwd => {
+    const result = await lint(cwd, 'app.conf', '<div>{a + }</div>', {
+      associations: [{ files: ['*.conf'], language: 'svelte' }],
+      useConfig: false,
+    })
+
+    expect(result.output).toBeUndefined()
+    expect(result.messages).toMatchObject([
+      { message: 'Failed to format code: Unexpected token' },
+    ])
   })
 })
 

@@ -80,6 +80,43 @@ async function lintFile(
   )
 }
 
+it('resets inherited Svelte options when an override sets svelte to true', async () => {
+  await withTempProject(async cwd => {
+    const source = '<Component foo={foo} />'
+
+    await writeFile(
+      join(cwd, '.oxfmtrc.json'),
+      JSON.stringify({
+        overrides: [{ files: ['app.svelte'], options: { svelte: true } }],
+        svelte: { allowShorthand: false },
+      }),
+    )
+
+    for (const file of ['base.svelte', 'app.svelte']) {
+      const cli = spawnSync(
+        process.execPath,
+        [OXFMT_CLI, '--stdin-filepath', file],
+        {
+          cwd,
+          encoding: 'utf8',
+          input: source,
+        },
+      )
+
+      expect(cli.status).toBe(0)
+      expect(cli.stdout).toBe(
+        file === 'app.svelte' ? '<Component {foo} />\n' : `${source}\n`,
+      )
+      const result = runWorker(join(cwd, file), source, {
+        ...CLI_PARITY_DEFAULTS,
+        cwd,
+      })
+
+      expect(result.code).toBe(cli.stdout)
+    }
+  })
+})
+
 it('should ignore node_modules by default', async () => {
   const result = await lintFile(FIXTURE_CWD, 'node_modules/a.ts')
 

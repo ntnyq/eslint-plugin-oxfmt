@@ -141,7 +141,7 @@ export type OxfmtRuleOptionsTuple = []|[{
 
     indentScriptAndStyle?: boolean
 
-    sortOrder?: string
+    sortOrder?: ("options-scripts-markup-styles" | "options-scripts-styles-markup" | "options-markup-styles-scripts" | "options-markup-scripts-styles" | "options-styles-markup-scripts" | "options-styles-scripts-markup" | "scripts-options-markup-styles" | "scripts-options-styles-markup" | "markup-options-styles-scripts" | "markup-options-scripts-styles" | "styles-options-markup-scripts" | "styles-options-scripts-markup" | "scripts-markup-options-styles" | "scripts-styles-options-markup" | "markup-styles-options-scripts" | "markup-scripts-options-styles" | "styles-markup-options-scripts" | "styles-scripts-options-markup" | "scripts-markup-styles-options" | "scripts-styles-markup-options" | "markup-styles-scripts-options" | "markup-scripts-styles-options" | "styles-markup-scripts-options" | "styles-scripts-markup-options" | "none")
   })
 
   tabWidth?: number
@@ -319,7 +319,7 @@ export type OxfmtRuleOptionsTuple = []|[{
 
         indentScriptAndStyle?: boolean
 
-        sortOrder?: string
+        sortOrder?: ("options-scripts-markup-styles" | "options-scripts-styles-markup" | "options-markup-styles-scripts" | "options-markup-scripts-styles" | "options-styles-markup-scripts" | "options-styles-scripts-markup" | "scripts-options-markup-styles" | "scripts-options-styles-markup" | "markup-options-styles-scripts" | "markup-options-scripts-styles" | "styles-options-markup-scripts" | "styles-options-scripts-markup" | "scripts-markup-options-styles" | "scripts-styles-options-markup" | "markup-styles-options-scripts" | "markup-scripts-options-styles" | "styles-markup-options-scripts" | "styles-scripts-options-markup" | "scripts-markup-styles-options" | "scripts-styles-markup-options" | "markup-styles-scripts-options" | "markup-scripts-styles-options" | "styles-markup-scripts-options" | "styles-scripts-markup-options" | "none")
       })
 
       tabWidth?: number
