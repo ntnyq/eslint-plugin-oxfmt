@@ -1,9 +1,8 @@
 import { dirname, resolve } from 'node:path'
 import process from 'node:process'
 import { isObject } from '@ntnyq/utils'
-import { cachePromise, getConfigCacheKey, getResolveCacheKey } from './cache'
+import { cachePromise } from './cache'
 import {
-  getEditorconfigResolveCacheKey,
   getEditorconfigSearchDir,
   mergeOverrides,
   mergeRootOptions,
@@ -21,7 +20,12 @@ import type {
 /**
  * Cache resolved config paths keyed by the effective lookup directory and optional config path.
  */
-const resolveCache = new Map<string, Promise<string | undefined>>()
+const oxfmtResolveCache = new Map<string, Promise<string | undefined>>()
+
+/**
+ * Keep EditorConfig lookups from evicting oxfmt paths for the same directories.
+ */
+const editorconfigResolveCache = new Map<string, Promise<string | undefined>>()
 
 /**
  * Cache parsed and merged config objects keyed by resolved config and EditorConfig paths.
@@ -95,74 +99,66 @@ async function loadConfig(
   const cwd = resolve(options.cwd || process.cwd())
   const filepath = options.filepath ? resolve(cwd, options.filepath) : undefined
 
-  const isNestedConfigDisabled = Boolean(
-    options.configPath || options.disableNestedConfig,
-  )
+  const { configPath, loadedConfig } = options
   const configLookupCwd =
-    isNestedConfigDisabled || !filepath ? cwd : dirname(filepath)
-  const editorconfig = options.editorconfig ?? true
-  const useEditorconfig = editorconfig !== false
-  const isEditorconfigOptionsObject = useEditorconfig && isObject(editorconfig)
+    configPath || options.disableNestedConfig || !filepath
+      ? cwd
+      : dirname(filepath)
 
-  const onlyCwd = isEditorconfigOptionsObject
-    ? (editorconfig.onlyCwd ?? false)
-    : false
+  let searchDir: string | undefined
+  let onlyCwd = false
 
-  const editorconfigCwd =
-    isEditorconfigOptionsObject && editorconfig.cwd
-      ? resolve(editorconfig.cwd)
+  if (options.editorconfig !== false) {
+    const editorconfig = isObject(options.editorconfig)
+      ? options.editorconfig
       : undefined
 
-  const resolveKey = JSON.stringify([
-    getResolveCacheKey(configLookupCwd, options.configPath),
-    useCliConfig,
-  ])
-  const editorconfigSearchDir =
-    editorconfigCwd ??
-    (useCliConfig
-      ? cwd
-      : getEditorconfigSearchDir(configLookupCwd, options.configPath))
-  const editorconfigResolveKey = getEditorconfigResolveCacheKey(
-    JSON.stringify([editorconfigSearchDir, onlyCwd]),
-  )
+    onlyCwd = editorconfig?.onlyCwd ?? false
+    searchDir = editorconfig?.cwd
+      ? resolve(editorconfig.cwd)
+      : useCliConfig
+        ? cwd
+        : getEditorconfigSearchDir(configLookupCwd, configPath)
+  }
 
-  const resolveConfig = () =>
-    resolveOxfmtrcPath(configLookupCwd, options.configPath, {
-      errorOnConflict: useCliConfig,
-    })
-  const resolvedPath = options.loadedConfig
-    ? options.loadedConfig.filepath
-    : useCache
-      ? await cachePromise(resolveCache, resolveKey, resolveConfig)
+  let resolvedPath = loadedConfig?.filepath
+
+  if (!loadedConfig) {
+    const resolveConfig = () =>
+      resolveOxfmtrcPath(configLookupCwd, configPath, {
+        errorOnConflict: useCliConfig,
+      })
+
+    resolvedPath = useCache
+      ? await cachePromise(
+          oxfmtResolveCache,
+          JSON.stringify([configLookupCwd, configPath, useCliConfig]),
+          resolveConfig,
+        )
       : await resolveConfig()
+  }
 
-  const editorconfigPath = useEditorconfig
-    ? await (useCache
-        ? cachePromise(resolveCache, editorconfigResolveKey, () =>
-            resolveEditorconfigPath(editorconfigSearchDir, onlyCwd),
-          )
-        : resolveEditorconfigPath(editorconfigSearchDir, onlyCwd))
-    : undefined
+  let editorconfigPath: string | undefined
 
-  const anchorDir = dirname(resolvedPath || editorconfigPath || cwd)
-  // Only per-file results depend on which sections match the target filename.
-  const configKey = getConfigCacheKey(
-    resolvedPath,
-    editorconfigPath,
-    JSON.stringify([
-      resolveKey,
-      editorconfigMode === 'per-file' ? filepath : null,
-    ]),
-  )
+  if (searchDir) {
+    const resolveEditorconfig = () =>
+      resolveEditorconfigPath(searchDir, onlyCwd)
 
+    editorconfigPath = useCache
+      ? await cachePromise(
+          editorconfigResolveCache,
+          JSON.stringify([searchDir, onlyCwd]),
+          resolveEditorconfig,
+        )
+      : await resolveEditorconfig()
+  }
+
+  const configDir = resolvedPath ? dirname(resolvedPath) : undefined
+  const targetFile = editorconfigMode === 'per-file' ? filepath : undefined
   const loadTask = async () => {
-    const source = await loadConfigSource(
-      resolvedPath,
-      options.loadedConfig,
-      useCache,
-      useCliConfig,
-    )
-    const oxfmtConfig = source.options
+    const oxfmtConfig = loadedConfig
+      ? loadedConfig.config
+      : await loadConfigSource(resolvedPath, useCache, useCliConfig)
 
     if (!editorconfigPath) {
       return oxfmtConfig
@@ -170,9 +166,9 @@ async function loadConfig(
 
     const editorconfigData = await readEditorconfigFromFile(
       editorconfigPath,
-      anchorDir,
+      configDir ?? dirname(editorconfigPath),
       {
-        filepath: editorconfigMode === 'per-file' ? filepath : undefined,
+        filepath: targetFile,
         useCache,
       },
     )
@@ -197,63 +193,58 @@ async function loadConfig(
   }
 
   const config =
-    useCache && !options.loadedConfig
-      ? await cachePromise(configCache, configKey, loadTask)
+    useCache && !loadedConfig
+      ? await cachePromise(
+          configCache,
+          JSON.stringify([
+            resolvedPath,
+            editorconfigPath,
+            configLookupCwd,
+            configPath,
+            useCliConfig,
+            targetFile,
+          ]),
+          loadTask,
+        )
       : await loadTask()
 
-  return {
-    config,
-    ...(resolvedPath
-      ? {
-          dirname: dirname(resolvedPath),
-          filepath: resolvedPath,
-        }
-      : {}),
-  }
+  return resolvedPath
+    ? { config, dirname: configDir, filepath: resolvedPath }
+    : { config }
 }
 
 /**
  * Keep raw source options separate from the EditorConfig merge stage.
  *
  * @param resolvedPath - Absolute config path, if discovery found one.
- * @param loadedConfig - Previously loaded options to reuse without reading the file.
  * @param useCache - Whether to reuse parsed files and cached modules.
  * @param useCliConfig - Whether JSON files may contain comments and trailing commas.
  * @returns Source options before merging EditorConfig, or empty options without a config.
  */
 async function loadConfigSource(
   resolvedPath: string | undefined,
-  loadedConfig: LoadOxfmtConfigResult | undefined,
   useCache: boolean,
   useCliConfig: boolean,
-): Promise<{ options: OxfmtOptions }> {
-  if (loadedConfig) {
-    return {
-      options: loadedConfig.config,
-    }
+): Promise<OxfmtOptions> {
+  if (!resolvedPath) {
+    return {}
   }
 
-  const readSource = async (): Promise<OxfmtOptions> =>
-    resolvedPath
-      ? readConfigFromFile(resolvedPath, { useCache, useCliConfig }).catch(
-          error => {
-            throw new Error(
-              `Failed to parse oxfmt configuration file at ${resolvedPath}: ${error instanceof Error ? error.message : String(error)}`,
-              { cause: error },
-            )
-          },
+  const readSource = () =>
+    readConfigFromFile(resolvedPath, { useCache, useCliConfig }).catch(
+      error => {
+        throw new Error(
+          `Failed to parse oxfmt configuration file at ${resolvedPath}: ${error instanceof Error ? error.message : String(error)}`,
+          { cause: error },
         )
-      : {}
-  const options =
-    useCache && resolvedPath
-      ? await cachePromise(
-          sourceCache,
-          JSON.stringify([resolvedPath, useCliConfig]),
-          readSource,
-        )
-      : await readSource()
+      },
+    )
 
-  return {
-    options,
-  }
+  return useCache
+    ? cachePromise(
+        sourceCache,
+        JSON.stringify([resolvedPath, useCliConfig]),
+        readSource,
+      )
+    : readSource()
 }

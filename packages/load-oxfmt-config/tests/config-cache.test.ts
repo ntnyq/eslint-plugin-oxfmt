@@ -3,6 +3,7 @@ import {
   mkdir,
   readFile,
   realpath,
+  unlink,
   utimes,
   writeFile,
 } from 'node:fs/promises'
@@ -10,10 +11,35 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { loadOxfmtConfig } from '../src'
+import { CACHE_MAX_ENTRIES } from '../src/constants'
 import { fixturePath, withTempDir } from './helpers'
 
 describe('loadOxfmtConfig', () => {
   describe('cache behavior', () => {
+    it('keeps oxfmt lookups cached when EditorConfig fills its own cache', async () => {
+      await withTempDir('oxfmt-path-caches-', async cwd => {
+        const options = { cwd, editorconfig: false } as const
+
+        await writeFile(join(cwd, '.oxfmtrc.json'), '{"semi":false}')
+        const first = await loadOxfmtConfig(options)
+
+        for (let index = 0; index < CACHE_MAX_ENTRIES; index++) {
+          await loadOxfmtConfig({
+            cwd,
+            editorconfig: { cwd: join(cwd, String(index)), onlyCwd: true },
+            loadedConfig: first,
+          })
+        }
+
+        await writeFile(join(cwd, '.oxfmtrc.jsonc'), '{"semi":true}')
+        await unlink(join(cwd, '.oxfmtrc.json'))
+        expect((await loadOxfmtConfig(options)).filepath).toBe(first.filepath)
+        expect(
+          (await loadOxfmtConfig({ ...options, useCache: false })).config.semi,
+        ).toBe(true)
+      })
+    })
+
     it('returns cached config when useCache is enabled', async () => {
       const cwd = fixturePath('load', 'cache-enabled')
       const configPath = '.oxfmtrc.json'

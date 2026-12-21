@@ -47,16 +47,6 @@ export interface EditorconfigData {
 export type EditorconfigOptions = EditorconfigFormatOptions
 
 /**
- * Builds the cache key used for resolved EditorConfig lookups.
- *
- * @param resolveKey - The base resolution key for the current lookup.
- * @returns The namespaced cache key for EditorConfig resolution.
- */
-export function getEditorconfigResolveCacheKey(resolveKey: string) {
-  return `editorconfig::${resolveKey}`
-}
-
-/**
  * Determines the directory that should be used to search for a nearby .editorconfig file.
  *
  * @param cwd - The current working directory for the lookup.

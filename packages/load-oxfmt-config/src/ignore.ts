@@ -109,20 +109,16 @@ export async function isOxfmtIgnored(
  * Check whether a file is under oxfmt's default ignored directories.
  *
  * @param filepath - Absolute file path to test.
- * @param options - Matching options.
- * @param options.withNodeModules - Whether node_modules should remain eligible.
+ * @param withNodeModules - Whether node_modules should remain eligible.
  * @returns True when the path should be ignored by default directory rules.
  */
-function isDefaultIgnoredDir(
-  filepath: string,
-  options: { withNodeModules?: boolean },
-) {
-  const directories = options.withNodeModules
-    ? DEFAULT_IGNORED_DIRS.filter(dir => dir !== 'node_modules')
-    : DEFAULT_IGNORED_DIRS
+function isDefaultIgnoredDir(filepath: string, withNodeModules = false) {
   const segments = splitPathSegments(dirname(filepath))
 
-  return directories.some(dir => segments.includes(dir))
+  return DEFAULT_IGNORED_DIRS.some(
+    dir =>
+      (!withNodeModules || dir !== 'node_modules') && segments.includes(dir),
+  )
 }
 
 /**
@@ -188,11 +184,7 @@ async function resolveDefaultIgnores(
       })
     : undefined
 
-  const defaultIgnoredDirOptions = options.withNodeModules
-    ? { withNodeModules: true }
-    : {}
-
-  if (isDefaultIgnoredDir(filepath, defaultIgnoredDirOptions)) {
+  if (isDefaultIgnoredDir(filepath, options.withNodeModules)) {
     return {
       ignored: true,
       reason: 'default-dir',
@@ -252,22 +244,18 @@ async function resolveGitIgnores(
   filepath: string,
   useCache: boolean,
 ): Promise<IsOxfmtIgnoredResult> {
-  const { paths: gitignorePaths, repoRoot } = await collectGitignorePaths(
-    filepath,
-    useCache,
-  )
-  const gitignoreEntries = [...gitignorePaths].reverse().map(path => ({
-    baseDir: dirname(path),
-    paths: [path],
-  }))
+  const { entries, repoRoot } = await collectGitignorePaths(filepath, useCache)
   const infoExcludePath = repoRoot
     ? await resolveGitInfoExcludePath(repoRoot, useCache)
     : undefined
 
-  if (infoExcludePath) {
-    // Both files are rooted at the repository, with .gitignore taking precedence.
-    gitignoreEntries[0]?.paths.unshift(infoExcludePath)
-  }
+  // Keep the cached chain unchanged when adding the lower-priority Git rules.
+  const gitignoreEntries = infoExcludePath
+    ? entries.with(0, {
+        baseDir: entries[0].baseDir,
+        paths: [infoExcludePath, ...entries[0].paths],
+      })
+    : entries
 
   const gitignoreMatch = await matchIgnoreFileChain(
     filepath,

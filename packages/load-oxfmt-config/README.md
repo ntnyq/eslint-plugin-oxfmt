@@ -616,7 +616,7 @@ try {
 
 The caching system maintains bounded caches for:
 
-1. **Path Resolution Cache:** Stores resolved config file paths
+1. **Path Resolution Caches:** Store oxfmt and EditorConfig paths separately, with up to 1,000 entries each
 2. **Config Sources:** Shares parsed oxfmt files and EditorConfig sections between target files
 3. **Config Results:** Stores merged static or per-file configuration objects
 4. **EditorConfig Matchers:** Reuses compiled section patterns
@@ -633,7 +633,8 @@ The caching system maintains bounded caches for:
 
 - Failed operations clear loader cache entries. See [Limitations](#limitations) for module caching.
 - Use `useCache: false` to bypass cache for specific calls, including Git discovery. Cached Git boundaries and worktree pointers remain stable until bypassed or evicted; bypassing does not replace previously cached entries.
-- Each process-level cache retains at most 1,000 least-recently used entries
+- Each process-level cache holds up to 1,000 entries and evicts the least recently used entry first.
+- The two path caches evict entries independently. If configuration files change during a long-running process, use `useCache: false` to discover the current paths and read fresh settings.
 - For native ESM config files (`.mjs` or `.js` under `"type": "module"`), `useCache: false` cache-busts the entry config file. Imported ESM helper modules still follow Node.js module cache behavior for the current process.
 - Cache entries persist until least-recently used eviction or process exit
 

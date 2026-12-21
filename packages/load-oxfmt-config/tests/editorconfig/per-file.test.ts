@@ -18,6 +18,16 @@ it('reuses raw config for per-file defaults without rereading or poisoning cache
 
     await writeFile(configPath, '{invalid')
 
+    const reused = await loadOxfmtConfigForFile({
+      cwd,
+      editorconfig: false,
+      filepath: 'src/a.js',
+      loadedConfig,
+    })
+
+    expect(reused).toEqual(loadedConfig)
+    expect(reused.config).toBe(loadedConfig.config)
+
     expect(
       await loadOxfmtConfigForFile({ cwd, filepath: 'src/a.js', loadedConfig }),
     ).toEqual({
@@ -31,6 +41,32 @@ it('reuses raw config for per-file defaults without rereading or poisoning cache
     expect(
       (await loadOxfmtConfigForFile({ cwd, filepath: 'src/a.js' })).config,
     ).toEqual({ semi: true, singleQuote: true })
+  })
+})
+
+it('discovers new parent configs when looking up a sibling directory', async () => {
+  await withTempDir('oxfmt-sibling-discovery-', async cwd => {
+    const src = join(cwd, 'src')
+
+    await mkdir(join(src, 'a'), { recursive: true })
+    await mkdir(join(src, 'b'))
+    await writeFile(join(cwd, '.oxfmtrc.json'), '{"semi":false}')
+    await writeFile(join(cwd, '.editorconfig'), '[*]\nindent_size = 3\n')
+
+    const first = await loadOxfmtConfigForFile({ cwd, filepath: 'src/a/x.ts' })
+
+    expect(first.config).toEqual({ semi: false, tabWidth: 3 })
+
+    await writeFile(join(src, '.oxfmtrc.json'), '{"semi":true}')
+    await writeFile(join(src, '.editorconfig'), '[*]\nindent_size = 5\n')
+
+    const sibling = await loadOxfmtConfigForFile({
+      cwd,
+      filepath: 'src/b/x.ts',
+    })
+
+    expect(sibling.config).toEqual({ semi: true, tabWidth: 5 })
+    expect(sibling.dirname).toBe(src)
   })
 })
 

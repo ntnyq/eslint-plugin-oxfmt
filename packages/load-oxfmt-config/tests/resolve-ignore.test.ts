@@ -6,6 +6,30 @@ import { isOxfmtIgnored } from '../src'
 import { fixturePath, withTempDir } from './helpers'
 
 describe('isOxfmtIgnored', () => {
+  it('still requires an explicit ignore file after caching an optional miss', async () => {
+    await withTempDir('oxfmt-required-ignore-', async cwd => {
+      const options = {
+        cwd,
+        filepath: 'src/a.js',
+        loadConfigForIgnorePatterns: false,
+        noIgnore: 'vcs',
+      } as const
+
+      expect(await isOxfmtIgnored(options)).toEqual({ ignored: false })
+
+      const explicit = { ...options, ignorePath: '.prettierignore' }
+
+      await expect(isOxfmtIgnored(explicit)).rejects.toMatchObject({
+        code: 'ENOENT',
+      })
+      await writeFile(join(cwd, '.prettierignore'), '*.js')
+      expect(await isOxfmtIgnored(explicit)).toEqual({
+        ignored: true,
+        reason: 'ignore-path',
+      })
+    })
+  })
+
   it('disables selected sources without changing precedence or cached matchers', async () => {
     await withTempDir('oxfmt-no-ignore-', async cwd => {
       const options = { cwd, filepath: 'a.js', ignorePath: 'custom.ignore' }

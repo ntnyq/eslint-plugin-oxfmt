@@ -22,10 +22,9 @@ const infoExcludePathCache = new Map<string, Promise<string | undefined>>()
  */
 interface GitignorePaths {
   /**
-   * Potential `.gitignore` paths from the target directory up to the Git or
-   * filesystem root. The matcher checks which files exist.
+   * Potential ignore files in matching order, from the root to the target directory.
    */
-  paths: string[]
+  entries: { baseDir: string; paths: string[] }[]
   /**
    * Nearest ancestor containing a `.git` entry, or undefined outside a repository.
    */
@@ -37,7 +36,7 @@ interface GitignorePaths {
  *
  * @param filepath - Absolute path of the file being checked.
  * @param useCache - Whether to reuse directory and repository lookups.
- * @returns Candidate paths in nearest-first order and the enclosing repository root.
+ * @returns Candidate entries in root-first order and the enclosing repository root.
  */
 export function collectGitignorePaths(
   filepath: string,
@@ -128,11 +127,11 @@ async function hasGitEntry(dir: string) {
  */
 async function readGitignorePaths(fileDir: string, useCache: boolean) {
   const repoRoot = await findGitRepoRoot(fileDir, useCache)
-  const paths: string[] = []
+  const entries: GitignorePaths['entries'] = []
   let current = fileDir
 
   while (true) {
-    paths.push(join(current, '.gitignore'))
+    entries.push({ baseDir: current, paths: [join(current, '.gitignore')] })
 
     if (repoRoot && current === repoRoot) {
       break
@@ -148,7 +147,7 @@ async function readGitignorePaths(fileDir: string, useCache: boolean) {
   }
 
   return {
-    paths,
+    entries: entries.reverse(),
     repoRoot,
   }
 }

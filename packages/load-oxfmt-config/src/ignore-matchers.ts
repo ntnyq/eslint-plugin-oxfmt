@@ -148,7 +148,7 @@ export function validateConfigIgnorePatterns(
       ? pathPart
       : pathPart.trimEnd()
 
-    if (normalizedPathPart.split('/').includes('..')) {
+    if (/(?:^|\/)\.\.(?:\/|$)/u.test(normalizedPathPart)) {
       throw new Error(
         `Invalid pattern \`${pattern}\` in \`ignorePatterns\`: \`..\` is not supported, patterns are resolved within the config file's directory`,
       )
@@ -289,13 +289,17 @@ function loadIgnoreMatcher(
     return matcher
   }
 
-  return useCache
-    ? cachePromise(
-        ignoreMatcherCache,
-        JSON.stringify([paths, required]),
-        loadTask,
-      )
-    : loadTask()
+  if (!useCache) {
+    return loadTask()
+  }
+
+  // Absolute paths cannot collide with JSON arrays for groups or required files.
+  const key =
+    paths.length === 1 && !required
+      ? paths[0]
+      : JSON.stringify([paths, required])
+
+  return cachePromise(ignoreMatcherCache, key, loadTask)
 }
 
 /**
