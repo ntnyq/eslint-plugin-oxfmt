@@ -11,7 +11,6 @@ import {
   ASSOCIATION_EXCLUDED_FILENAMES,
   resolveAssociationFilename,
 } from './associations.mjs'
-import { shouldIgnoreFile } from './matchers.mjs'
 import {
   isStringArray,
   resolveTailwindPaths,
@@ -59,9 +58,18 @@ export async function formatViaOxfmt(filename, sourceText, options = {}) {
     : undefined
 
   if (!skipConfigIgnores && ruleIgnorePatterns?.length && cwd) {
-    const ruleRelativePath = toRelativePosixPath(cwd, filename)
+    const result = await isOxfmtIgnored({
+      cwd,
+      filepath: filename,
+      includeDefaultIgnores: false,
+      useCache,
+      loadedConfig: {
+        config: { ignorePatterns: ruleIgnorePatterns },
+        dirname: cwd,
+      },
+    })
 
-    if (shouldIgnoreFile(ruleRelativePath, ruleIgnorePatterns)) {
+    if (result.ignored) {
       return {
         code: sourceText,
         ignored: true,

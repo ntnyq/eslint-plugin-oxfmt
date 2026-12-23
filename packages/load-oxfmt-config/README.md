@@ -562,6 +562,7 @@ Notes:
 
 - The default lockfile list mirrors oxfmt documentation intent (`package-lock.json`, `pnpm-lock.yaml`, etc.) and common ecosystem lockfiles. It is not guaranteed to be a complete internal oxfmt list.
 - `ignorePatterns` use gitignore semantics and are interpreted relative to the resolved oxfmt config directory. Parent-directory (`..`) path segments are rejected because patterns cannot match files outside that directory.
+- Config and ignore files support globset brace alternatives such as `**/*.{js,{ts,tsx}}` and `!{foo,bar}.js`. Escape literal braces as `\{foo,bar\}.js` (double the backslashes in JSON). Each pattern can expand to at most 10,000 alternatives.
 - Within `ignorePatterns` or a single ignore file, `vendor/` followed by `!vendor/keep.js` still ignores the file because its parent directory is excluded. Use `vendor/*` followed by `!vendor/keep.js` to include that child. This matches oxfmt 0.72.0's corrected parent-directory handling.
 - `includeConfigIgnorePatterns` defaults to `true` to preserve current behavior.
 - `loadConfigForIgnorePatterns` defaults to `true` to preserve current behavior.

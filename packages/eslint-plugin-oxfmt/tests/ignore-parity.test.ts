@@ -12,6 +12,55 @@ const SOURCE = 'export const value="hello"\n'
 const DOUBLE_QUOTED = 'export const value = "hello";\n'
 
 it.each([
+  { ignored: ['foo.js', 'bar.js'], ignorePatterns: ['{foo,bar}.js'] },
+  { ignored: ['{foo,bar}.js'], ignorePatterns: [String.raw`\{foo,bar\}.js`] },
+  {
+    ignored: ['foo,bar.js', 'baz.js'],
+    ignorePatterns: [String.raw`{foo\,bar,baz}.js`],
+  },
+  {
+    ignored: ['foo.js', 'bar.js', 'baz.js'],
+    ignorePatterns: ['{foo,{bar,baz}}.js'],
+  },
+  { ignored: ['foo.js'], ignorePatterns: ['{foo,bar}.js', '!bar.js'] },
+  {
+    ignored: ['baz.js', '{foo,bar}.js', 'foo,bar.js'],
+    ignorePatterns: ['*.js', '!{foo,bar}.js'],
+  },
+])(
+  'matches CLI brace patterns $ignorePatterns',
+  async ({ ignored, ignorePatterns }) => {
+    await withTempProject(async cwd => {
+      const files = ['foo.js', 'bar.js', 'baz.js', '{foo,bar}.js', 'foo,bar.js']
+
+      await writeFile(
+        join(cwd, '.oxfmtrc.json'),
+        JSON.stringify({ ignorePatterns }),
+      )
+
+      for (const file of files) {
+        await writeFile(join(cwd, file), SOURCE)
+      }
+
+      const cli = spawnSync(process.execPath, [OXFMT_CLI, '--write', '.'], {
+        cwd,
+        encoding: 'utf8',
+      })
+
+      expect(cli.status).toBe(0)
+
+      for (const file of files) {
+        const filepath = join(cwd, file)
+        const expected = ignored.includes(file) ? SOURCE : DOUBLE_QUOTED
+
+        expect(await readFile(filepath, 'utf8')).toBe(expected)
+        expect(await lintText(cwd, filepath, SOURCE)).toBe(expected)
+      }
+    })
+  },
+)
+
+it.each([
   { gitignore: '!dist/a.js\n', ignored: true },
   { gitignore: '!dist/\n!dist/a.js\n', ignored: false },
 ])(
@@ -79,15 +128,15 @@ it.each(
         join(cwd, '.oxfmtrc.json'),
         JSON.stringify(
           source === 'config' || source === 'inline'
-            ? { ignorePatterns: ['dist/'] }
+            ? { ignorePatterns: ['{dist,build}/'] }
             : {},
         ),
       )
 
       if (source === 'inline') {
-        options.ignorePatterns = ['dist/']
+        options.ignorePatterns = ['{dist,build}/']
       } else if (source !== 'config') {
-        await writeFile(join(cwd, source), 'dist/\n')
+        await writeFile(join(cwd, source), '{dist,build}/\n')
       }
 
       if (source === 'custom.ignore') {

@@ -68,7 +68,6 @@
   },
   "dependencies": {
     "generate-differences": "^0.1.1",
-    "ignore": "^7.0.18",
     "load-oxfmt-config": "workspace:^",
     "picomatch": "^4.0.7",
     "synckit": "^0.12.3"

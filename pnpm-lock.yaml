@@ -243,9 +243,6 @@ importers:
       generate-differences:
         specifier: ^0.1.1
         version: 0.1.1
-      ignore:
-        specifier: ^7.0.18
-        version: 7.0.18
       load-oxfmt-config:
         specifier: workspace:^
         version: link:../load-oxfmt-config

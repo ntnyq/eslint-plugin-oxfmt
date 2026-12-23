@@ -68,7 +68,9 @@ export function matchConfigIgnorePatterns(
   }
 
   if (!useCache) {
-    return ignore({ ignorecase: false }).add(patterns).ignores(relativeFile)
+    return ignore({ ignorecase: false })
+      .add(patterns.flatMap(expandIgnorePattern))
+      .ignores(relativeFile)
   }
 
   const cacheKey = `${configDir}::${JSON.stringify(patterns)}`
@@ -78,7 +80,9 @@ export function matchConfigIgnorePatterns(
     return cachedMatcher.ignores(relativeFile)
   }
 
-  const matcher = ignore({ ignorecase: false }).add(patterns)
+  const matcher = ignore({ ignorecase: false }).add(
+    patterns.flatMap(expandIgnorePattern),
+  )
 
   setCacheValue(configIgnoreMatcherCache, cacheKey, matcher)
 
@@ -163,6 +167,80 @@ export function validateConfigIgnorePatterns(
 }
 
 /**
+ * Expand globset alternatives in place so ignore retains rule precedence.
+ * A slash anywhere in the original glob anchors every branch to the base.
+ */
+function expandIgnorePattern(pattern: string): string[] {
+  if (!pattern.includes('{') || pattern.startsWith('#')) {
+    return [pattern]
+  }
+
+  const negate = pattern.startsWith('!') ? '!' : ''
+  const body = pattern.slice(negate.length)
+  const chars = [...body]
+  const stack: { alternatives: string[]; prefixes: string[] }[] = []
+  let current = ['']
+  let start = 0
+
+  const valid = isValidIgnoreGlob(body, (char, index) => {
+    const literal = chars.slice(start, index).join('')
+
+    start = index + 1
+    current = current.map(value => value + literal)
+
+    if (char === '{') {
+      stack.push({ alternatives: [], prefixes: current })
+      current = ['']
+
+      return
+    }
+
+    const group = stack.at(-1)!
+
+    for (const value of current) {
+      if (value) {
+        group.alternatives.push(value)
+      }
+    }
+
+    if (char === ',') {
+      current = ['']
+
+      return
+    }
+
+    stack.pop()
+    const { alternatives, prefixes } = group
+
+    // Bound the Cartesian product of adjacent groups before allocating it.
+    if (prefixes.length * alternatives.length > 10_000) {
+      throw new RangeError('Too many alternatives in ignore pattern')
+    }
+
+    current = alternatives.length
+      ? prefixes.flatMap(prefix => alternatives.map(value => prefix + value))
+      : prefixes
+  })
+
+  if (!valid || !start) {
+    return [pattern]
+  }
+
+  const suffix = chars.slice(start).join('')
+  const anchored = body.replace(/\/$/u, '').includes('/')
+
+  return current.map(prefix => {
+    const value = prefix + suffix
+    // Only the original leading ! or # has special meaning.
+    const anchor =
+      anchored && !value.replace(/\/$/u, '').includes('/') ? '/' : ''
+    const escape = !anchor && /^[!#]/u.test(value) ? '\\' : ''
+
+    return negate + anchor + escape + value
+  })
+}
+
+/**
  * Check character ranges while looking for the end of a glob character class.
  *
  * @param chars - Pattern split into Unicode code points.
@@ -200,9 +278,13 @@ function findIgnoreClassEnd(chars: string[], cursor: number) {
  * rejected by oxfmt's globset parser before deciding whether to match.
  *
  * @param pattern - Ignore pattern with any leading negation marker removed.
+ * @param onBrace - Visit unescaped delimiters outside character classes.
  * @returns False for unmatched braces, descending ranges, or a dangling escape.
  */
-function isValidIgnoreGlob(pattern: string) {
+function isValidIgnoreGlob(
+  pattern: string,
+  onBrace?: (char: string, index: number) => void,
+) {
   if (!/[\\{}[]/u.test(pattern)) {
     return true
   }
@@ -222,13 +304,18 @@ function isValidIgnoreGlob(pattern: string) {
         return false
       }
     } else if (char === '{') {
+      onBrace?.(char, index)
       braceDepth++
+    } else if (char === ',' && braceDepth > 0) {
+      onBrace?.(char, index)
     } else if (char === '}') {
       braceDepth--
 
       if (braceDepth < 0) {
         return false
       }
+
+      onBrace?.(char, index)
     } else if (char === '[' && allowClasses) {
       const end = findIgnoreClassEnd(chars, index + 1)
 
@@ -272,10 +359,12 @@ function loadIgnoreMatcher(
         matcher ??= ignore({ ignorecase: false })
         // The matcher strips one trailing CR from each marked pattern.
         matcher.add(
-          content.split('\n').map(pattern => ({
-            mark: path,
-            pattern,
-          })),
+          content.split('\n').flatMap(line =>
+            expandIgnorePattern(line).map(pattern => ({
+              mark: path,
+              pattern,
+            })),
+          ),
         )
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code
