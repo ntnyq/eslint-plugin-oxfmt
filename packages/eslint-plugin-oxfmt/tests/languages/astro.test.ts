@@ -5,6 +5,18 @@ run({
   rule,
   invalid: [
     {
+      code: '<p>a <i>x</i> b</p>',
+      filename: 'whitespace.astro',
+      output: '<p>\n  a<i>x</i>b\n</p>\n',
+      options: [
+        {
+          astro: { compressHTML: 'jsx' },
+          htmlWhitespaceSensitivity: 'ignore',
+          useConfig: false,
+        },
+      ],
+    },
+    {
       code: '---\nconst value={a:1}\n---\n<div   id="app">{value.a}</div>',
       filename: 'example.astro',
       options: [

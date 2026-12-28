@@ -24,24 +24,57 @@ run({
       },
     },
     {
-      code: '{"value": true + false}',
-      filename: 'invalid.json',
-      options: [{ useConfig: false }],
+      code: '{"@type":"Person"}',
+      filename: 'person.jsonld',
+      output: '{ "@type": "Person" }\n',
+      options: [
+        {
+          useConfig: false,
+        },
+      ],
+    },
+    {
+      code: '{value}',
+      filename: 'shorthand.json',
       output: null,
       errors: [
         {
           message: 'Failed to format code: This syntax is not allowed in JSON',
         },
       ],
+      options: [
+        {
+          useConfig: false,
+        },
+      ],
     },
     {
-      code: '{"value": !1}',
+      code: '{"value": true + false}',
       filename: 'invalid.json',
-      options: [{ useConfig: false }],
       output: null,
       errors: [
         {
           message: 'Failed to format code: This syntax is not allowed in JSON',
+        },
+      ],
+      options: [
+        {
+          useConfig: false,
+        },
+      ],
+    },
+    {
+      code: '{"value": !1}',
+      filename: 'invalid.json',
+      output: null,
+      errors: [
+        {
+          message: 'Failed to format code: This syntax is not allowed in JSON',
+        },
+      ],
+      options: [
+        {
+          useConfig: false,
         },
       ],
     },

@@ -371,3 +371,42 @@ it('matches CLI global ignores before loading an invalid nested config', async (
     expect(await lintText(cwd, filepath, SOURCE)).toBe(SOURCE)
   })
 })
+
+it.each(['config', '.prettierignore', 'custom.ignore'])(
+  'matches CLI directory traversal when %s excludes /* and re-includes /src',
+  async source => {
+    await withTempProject(async cwd => {
+      const included = join(cwd, 'src', 'index.js')
+      const excluded = join(cwd, 'ignored.js')
+      const patterns = ['/*', '!/src']
+
+      await mkdir(dirname(included))
+      await writeFile(included, SOURCE)
+      await writeFile(excluded, SOURCE)
+
+      if (source === 'config') {
+        await writeFile(
+          join(cwd, '.oxfmtrc.json'),
+          JSON.stringify({ ignorePatterns: patterns }),
+        )
+      } else {
+        await writeFile(join(cwd, source), patterns.join('\n'))
+      }
+
+      const custom = source === 'custom.ignore'
+      const args = custom ? ['--ignore-path', source] : []
+      const options = custom ? { ignorePath: source } : {}
+      const cli = spawnSync(
+        process.execPath,
+        [OXFMT_CLI, ...args, '--write', '.'],
+        { cwd, encoding: 'utf8' },
+      )
+
+      expect(cli.status).toBe(0)
+      expect(await readFile(included, 'utf8')).toBe(DOUBLE_QUOTED)
+      expect(await readFile(excluded, 'utf8')).toBe(SOURCE)
+      expect(await lintText(cwd, included, SOURCE, options)).toBe(DOUBLE_QUOTED)
+      expect(await lintText(cwd, excluded, SOURCE, options)).toBe(SOURCE)
+    })
+  },
+)

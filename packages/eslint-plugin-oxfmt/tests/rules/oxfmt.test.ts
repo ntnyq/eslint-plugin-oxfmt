@@ -1545,14 +1545,14 @@ run({
       filename: 'test.jsx',
       name: 'Tailwind stylesheet option (valid)',
       code: $`
-        const element = <div className="text-lg bg-red-500 flex px-2">Hello</div>;
+        const element = <div className="flex bg-red-500 px-2 text-lg">Hello</div>;
       `,
       options: [
         {
           insertFinalNewline: false,
           useConfig: false,
           sortTailwindcss: {
-            stylesheet: './src/app.css',
+            stylesheet: resolvePackagePath('tests/fixtures/tailwind.css'),
           },
         },
       ],

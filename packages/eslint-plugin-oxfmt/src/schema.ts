@@ -57,7 +57,7 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
         },
       ],
       description:
-        'Oxfmt always formats .astro files natively. Set true to reset inherited options. In MDX, true or an object enables Astro code blocks and requires @astrojs/compiler-rs. Omit or set false to leave those blocks untouched.',
+        'Oxfmt always formats .astro files natively. Use ignorePatterns to skip files. Set true to reset inherited options. In MDX, true or an object enables Astro code blocks and requires @astrojs/compiler-rs. Omit or set false to leave those blocks untouched.',
     },
     bracketSameLine: {
       description: `Put the > of a multi-line JSX element at the end of the last line\ninstead of being alone on the next line. (Default: false)`,
@@ -83,7 +83,7 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
       type: 'string',
     },
     htmlWhitespaceSensitivity: {
-      description: `Specify whitespace sensitivity for HTML, Vue, Angular, Handlebars, Svelte and Astro. In Astro this applies when astro.compressHTML is "html" or "none". (Default: "css")`,
+      description: `Specify whitespace sensitivity for HTML, Vue, Angular, MJML, Handlebars, Svelte and Astro. This applies to every astro.compressHTML mode. In "jsx" mode, "ignore" can remove visible spaces. (Default: "css")`,
       enum: ['css', 'ignore', 'strict'],
       type: 'string',
     },
@@ -178,7 +178,7 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
       type: 'string',
     },
     quoteProps: {
-      description: `Change when properties in objects are quoted. (Default: "as-needed")`,
+      description: `Control property quoting in JS, JSX, TS, TSX and JSON5. (Default: "as-needed")`,
       enum: ['as-needed', 'consistent', 'preserve'],
       type: 'string',
     },
@@ -191,7 +191,7 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
       type: 'boolean',
     },
     singleQuote: {
-      description: `Use single quotes instead of double quotes. (Default: false)`,
+      description: `Use single quotes in JS, JSX, TS, TSX, JSON5, CSS, Less, SCSS, Markdown, MDX, YAML and Handlebars. (Default: false)`,
       type: 'boolean',
     },
     sortImports: {
@@ -385,7 +385,7 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
       ],
     },
     svelte: {
-      description: `Svelte files are always formatted. Pass true to reset inherited options. For Svelte code blocks in MDX, install svelte and pass true or an object to enable formatting. (Default: disabled in MDX)`,
+      description: `Svelte files are always formatted. Use ignorePatterns to skip files. Pass true to reset inherited options. For Svelte code blocks in MDX, install svelte and pass true or an object to enable formatting. (Default: disabled in MDX)`,
       oneOf: [
         {
           type: 'boolean',
@@ -443,7 +443,7 @@ export const oxfmtOptionsSchema: JSONSchema4 = {
       type: 'integer',
     },
     trailingComma: {
-      description: `Print trailing commas wherever possible. (Default: "all")`,
+      description: `Control trailing commas in JS, JSX, TS, TSX, JSONC, JSON5, TOML, SCSS and YAML. (Default: "all")`,
       enum: ['all', 'es5', 'none'],
       type: 'string',
     },
@@ -630,7 +630,7 @@ export const oxfmtRuleSchema: JSONSchema4 = {
       },
     },
     overrides: {
-      description: `File-specific overrides.\nWhen a file matches multiple overrides, the later override takes precedence (array order matters).\n\n- (Default: [])`,
+      description: `File-specific overrides.\nWhen a file matches multiple overrides, the later override takes precedence (array order matters). Embedded code uses the options of the containing file.\n\n- (Default: [])`,
       type: 'array',
       items: {
         additionalProperties: false,

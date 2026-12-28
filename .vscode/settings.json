@@ -1,7 +1,6 @@
 {
   "oxc.enable": true,
   "eslint.enable": true,
-  "prettier.enable": false,
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.codeActionsOnSave": {
@@ -22,6 +21,9 @@
     "javascriptreact",
     "typescriptreact"
   ],
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
   "js/ts.experimental.useTsgo": true,
   "js/ts.tsdk.path": "node_modules/@typescript/native-preview",
   "cSpell.words": [
@@ -29,8 +31,10 @@
     "changelogithub",
     "codecov",
     "esbuild",
+    "esmatch",
     "FEFF",
     "gopkg",
+    "katex",
     "lcov",
     "mcmod",
     "Negotiables",

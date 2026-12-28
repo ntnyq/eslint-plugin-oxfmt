@@ -24,7 +24,7 @@ Maintained in the [eslint-plugin-oxfmt monorepo](https://github.com/ntnyq/eslint
 
 - **ESLint**: `^9.5.0 || ^10.0.0` (Only supports ESLint flat config)
 - **Node.js**: `^22.13.0 || >=24`
-- **oxfmt**: `>= 0.84.0`
+- **oxfmt**: `>= 0.85.0`
 
 The monorepo migration aligns the Node.js requirement with `load-oxfmt-config`; Node.js 20 is no longer supported.
 
@@ -477,7 +477,9 @@ or pass an Astro options object. Set `astro: false` to disable them in an overri
 | `astro.skipFrontmatter` | `boolean`                   | `false` | Preserve frontmatter without formatting                                                                  |
 
 With `astro.compressHTML: 'jsx'`, template attributes follow `jsxSingleQuote`.
-The `'html'` and `'none'` modes use HTML layout and honor `htmlWhitespaceSensitivity`.
+The `'html'` and `'none'` modes use HTML layout. All three modes honor
+`htmlWhitespaceSensitivity`. In `'jsx'` mode, `'ignore'` can remove visible
+spaces around inline elements, turning `a <i>x</i> b` into `a<i>x</i>b`.
 
 With `embeddedLanguageFormatting: 'off'`, Oxfmt preserves `<script>` and `<style>`
 bodies and still formats frontmatter and `{}` expressions. Set
@@ -492,6 +494,9 @@ Patterns without `/`, such as `*.ts`, also match files in subdirectories; use
 and association globs. Matching overrides merge nested option objects;
 arrays and boolean values replace inherited values. Malformed external override
 structures are reported with the configuration file path.
+
+Embedded code uses the options of the containing file. For example, a `*.css`
+override does not apply to a `<style>` block in a Vue file.
 
 Config-file overrides match paths relative to the config directory. For files
 outside the directory of an explicit `configPath`, override globs match the

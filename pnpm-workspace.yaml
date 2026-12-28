@@ -3,8 +3,8 @@ packages:
 
 overrides:
   # Use a patched tar in the changelog generator's transitive dependency chain.
-  giget@1.2.5>tar: ^7.5.23
-  micromark-extension-math@3.1.0>katex: ^0.18.2
+  giget@1.2.5>tar: ^8.2.3
+  micromark-extension-math@3.1.0>katex: ^0.19.4
 
 allowBuilds:
   esbuild: true

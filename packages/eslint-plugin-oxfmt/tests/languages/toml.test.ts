@@ -5,6 +5,16 @@ run({
   rule,
   invalid: [
     {
+      code: "name = 'foo'\n",
+      filename: 'quotes.toml',
+      output: 'name = "foo"\n',
+      options: [
+        {
+          useConfig: false,
+        },
+      ],
+    },
+    {
       code: 'values = [\n  1 # a\n  , # b\n  2,\n]\n',
       filename: 'array-comments.toml',
       output: 'values = [\n  1, # a\n  # b\n  2,\n]\n',
