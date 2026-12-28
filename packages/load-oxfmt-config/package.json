@@ -51,10 +51,10 @@
   },
   "dependencies": {
     "editorconfig": "^4.0.3",
+    "esmatch": "0.1.1",
     "ignore": "^7.0.18",
     "jiti": "^2.7.0",
-    "jsonc-parser": "^3.3.1",
-    "minimatch": "~11.0.28"
+    "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {
     "@ntnyq/utils": "^0.27.2"

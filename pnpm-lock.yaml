@@ -295,6 +295,9 @@ importers:
       editorconfig:
         specifier: ^4.0.3
         version: 4.0.3
+      esmatch:
+        specifier: 0.1.1
+        version: 0.1.1
       ignore:
         specifier: ^7.0.18
         version: 7.0.18
@@ -304,9 +307,6 @@ importers:
       jsonc-parser:
         specifier: ^3.3.1
         version: 3.3.1
-      minimatch:
-        specifier: ~11.0.28
-        version: 11.0.28
       oxfmt:
         specifier: '>=0.84.0'
         version: 0.84.0(@astrojs/compiler-rs@0.6.0(@typescript-eslint/types@8.77.0))(svelte@5.63.0(@typescript-eslint/types@8.77.0))
@@ -2241,6 +2241,9 @@ packages:
 
   esm-env@1.2.2:
     resolution: {integrity: sha512-Epxrv+Nr/CaL4ZcFGPJIYLWFom+YeV1DqMLHJoEd9SYRxNbaFruBwfEX/kkHUJf55j2+TUbmDcmuilbP1TmXHA==}
+
+  esmatch@0.1.1:
+    resolution: {integrity: sha512-13dnw6tTLZw0U/Go33sRbDXTwilzK1CQZh6yna95TGzZW6CSR6EJq4V5/ItuFJpgve3NPly0NteP5Y14a/jRJA==}
 
   espree@11.2.0:
     resolution: {integrity: sha512-7p3DrVEIopW1B1avAGLuCSh1jubc01H2JHc8B4qqGblmg5gI9yumBgACjWo4JlIc04ufug4xJ3SQI8HkS/Rgzw==}
@@ -5218,6 +5221,8 @@ snapshots:
       - supports-color
 
   esm-env@1.2.2: {}
+
+  esmatch@0.1.1: {}
 
   espree@11.2.0:
     dependencies:

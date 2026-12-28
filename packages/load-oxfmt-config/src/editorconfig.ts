@@ -2,7 +2,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative } from 'node:path'
 import { isNullOrUndefined } from '@ntnyq/utils'
 import { parseBuffer } from 'editorconfig'
-import { Minimatch } from 'minimatch'
+import { matcher as createMatcher } from 'esmatch/matcher'
 import { cachePromise, getCacheValue, setCacheValue } from './cache'
 import {
   EDITORCONFIG_FILE,
@@ -11,6 +11,7 @@ import {
 import { mapEditorconfigSectionToOptions } from './editorconfig-options'
 import { isPathOutsideBase, toPosixPath } from './path'
 import type { ParseStringResult, SectionBody, SectionName } from 'editorconfig'
+import type { Matcher } from 'esmatch/matcher'
 import type { EditorconfigFormatOptions } from './editorconfig-options'
 import type { OxfmtConfigOverride, OxfmtOptions } from './types'
 
@@ -24,7 +25,7 @@ const sectionCache = new Map<string, Promise<ParseStringResult>>()
 /**
  * Compiled section matchers keyed by the original EditorConfig pattern.
  */
-const matcherCache = new Map<string, Minimatch>()
+const matcherCache = new Map<string, Matcher>()
 
 /**
  * Parsed EditorConfig data split into root options and generated override entries.
@@ -294,7 +295,7 @@ function matchesEditorconfigSection(
   if (!matcher) {
     const normalized = normalizeEditorconfigPattern(pattern)
 
-    matcher = new Minimatch(normalized.replace(/^\//u, ''), {
+    matcher = createMatcher(normalized.replace(/^\//u, ''), {
       dot: true,
       nocomment: true,
       noext: true,
@@ -306,7 +307,7 @@ function matchesEditorconfigSection(
     }
   }
 
-  return matcher.match(filepath)
+  return matcher(filepath)
 }
 
 /**

@@ -9,7 +9,6 @@ import root from '../package.json'
 import plugin from '../packages/eslint-plugin-oxfmt/package.json'
 import loader from '../packages/load-oxfmt-config/package.json'
 
-const require = createRequire(import.meta.url)
 const rootDir = resolve(import.meta.dirname, '..')
 const pnpm = process.env.npm_execpath ?? 'pnpm'
 const pnpmIsScript = /\.[cm]?js$/u.test(pnpm)
@@ -124,17 +123,19 @@ export const ruleOptions: OxfmtRuleOptionsTuple = [options]
 export const config: OxfmtOptions = (await loadOxfmtConfig()).config
 `,
   )
-  execFileSync(
-    process.execPath,
+  // Use the workspace compiler without applying the workspace tsconfig to the consumer.
+  runPnpm(
     [
-      require.resolve('typescript/bin/tsc'),
+      'exec',
+      'tsc',
+      '--ignoreConfig',
       '--module',
       'NodeNext',
       '--strict',
       '--noEmit',
-      'consumer.ts',
+      join(cwd, 'consumer.ts'),
     ],
-    { cwd, stdio: 'inherit' },
+    rootDir,
   )
 
   console.info(
