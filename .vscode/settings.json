@@ -24,6 +24,8 @@
   "files.associations": {
     "*.css": "tailwindcss"
   },
+  "tailwindCSS.lint.cssConflict": "ignore",
+  "tailwindCSS.lint.suggestCanonicalClasses": "ignore",
   "js/ts.experimental.useTsgo": true,
   "js/ts.tsdk.path": "node_modules/@typescript/native-preview",
   "cSpell.words": [

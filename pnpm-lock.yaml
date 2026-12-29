@@ -296,7 +296,7 @@ importers:
         specifier: ^4.0.3
         version: 4.0.3
       esmatch:
-        specifier: 0.1.1
+        specifier: ^0.1.1
         version: 0.1.1
       ignore:
         specifier: ^7.0.18
