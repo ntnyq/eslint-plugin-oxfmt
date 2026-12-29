@@ -29,6 +29,10 @@ it.each(
   [
     { file: 'src/a.js', matches: false, pattern: './**.js' },
     { file: 'a.js', matches: true, pattern: './**.js' },
+    { file: 'src/a.js', matches: false, pattern: '**/*.js/**' },
+    { file: 'dir.js/lib/a.js', matches: true, pattern: '**/*.js/**' },
+    { file: 'src/a.js', matches: false, pattern: '!src/**' },
+    { file: 'a.js', matches: true, pattern: '!src/**' },
   ].flatMap(testCase =>
     (['files', 'excludeFiles'] as const).map(field => ({
       ...testCase,

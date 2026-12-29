@@ -489,10 +489,23 @@ bodies and still formats frontmatter and `{}` expressions. Set
 
 Use `overrides` to apply different oxfmt options per file glob (later entries win on conflicts):
 
-Patterns without `/`, such as `*.ts`, also match files in subdirectories; use
-`./*.ts` to match only the base directory. Leading `!` is literal in override
-and association globs. Matching overrides merge nested option objects;
-arrays and boolean values replace inherited values. Malformed external override
+Patterns without `/`, such as `*.ts`, also match files in subdirectories.
+Use `./*.ts` to match only the base directory.
+
+Overrides and associations interpret leading `!` after path normalization.
+For example, `!keep.js` becomes `**/!keep.js` and matches files named `!keep.js`
+at any depth. `./!keep.js` matches every file except `keep.js`
+in the base directory. Each leading `!` reverses the match, so `!!src/**`
+behaves like `src/**`.
+
+Each pattern in `files` is evaluated independently. A file matches if any
+pattern matches. Use `excludeFiles` to exclude files from that selection.
+
+A trailing `/**` requires a descendant. For example, `**/*.js/**` matches
+`dir.js/lib/a.js` but skips `src/a.js`.
+
+Matching overrides merge nested option objects. Arrays and boolean values
+replace inherited values. Malformed external override
 structures are reported with the configuration file path.
 
 Embedded code uses the options of the containing file. For example, a `*.css`
@@ -572,9 +585,32 @@ Note: ESLint still controls file discovery. Files excluded by ESLint will never 
 
 ### Limitations
 
-- Override and association globs use picomatch's POSIX named character classes:
-  `a[[:digit:]].js` matches `a1.js`. The current oxfmt CLI does not interpret
-  `[:digit:]` as a named class. Use ranges such as `[0-9]` for consistent matching.
+#### Override and association globs
+
+- The plugin matches `?` and character classes by Unicode code point. The
+  oxfmt CLI matches individual UTF-8 bytes. For example, `中.js` matches
+  `?.js` and `[一-龥].js` in the plugin and `???.js` in the CLI. Use literal
+  names or `*` when filenames may contain non-ASCII characters.
+- Brace expansion can join two stars into a recursive `**` in the plugin.
+  For example, `src/{*,lib}*/a.js` also matches `src/a.js` in the plugin.
+  Write `src/*/a.js` to require exactly one directory in both tools.
+- Removing empty or single-alternative braces can expose a leading `!`.
+  The plugin treats `{!src}/**` and `{}!src/**`
+  as `!src/**`, so both patterns also match `test/a.js`. The oxfmt CLI treats
+  the `!` in these patterns literally. To match files under `!src` consistently,
+  escape the exclamation mark with `\\!src/**` in a JSON or JavaScript string.
+- The plugin uses esmatch's Unicode-aware POSIX classes.
+  `a[[:digit:]].js` matches both `a1.js` and `a１.js` (fullwidth digit).
+  The oxfmt CLI treats `[:digit:]` as ordinary bracket syntax. Unknown class
+  names such as `[[:unknown:]]` can cause a plugin error. Use ranges such as
+  `[0-9]` for consistent matching.
+- The plugin rejects unmatched closing brackets or braces and reversed
+  ranges such as `[z-a]` that the CLI accepts. The CLI rejects a trailing
+  unpaired backslash that the plugin accepts. Escape literal delimiters
+  and write ranges in ascending order.
+
+#### Configuration loading and validation
+
 - The plugin validates formatter option values in external overrides when an
   override applies to a linted file. The oxfmt CLI can report invalid values in
   overrides whose globs match none of the target files.

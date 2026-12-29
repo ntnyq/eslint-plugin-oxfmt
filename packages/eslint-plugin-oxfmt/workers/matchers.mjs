@@ -1,6 +1,6 @@
 // @ts-check
 
-import picomatch from 'picomatch'
+import { matcher as createMatcher } from 'esmatch/matcher'
 
 /**
  * Maximum number of compiled matchers retained in the worker cache.
@@ -10,14 +10,14 @@ const MAX_CACHE_SIZE = 200
 
 /**
  * Compiled oxfmt globs keyed by their ordered pattern list.
- * @type {Map<string, import('picomatch').Matcher>}
+ * @type {Map<string, import('esmatch/matcher').Matcher>}
  */
 const globMatcherCache = new Map()
 
 /**
- * Get or create a cached picomatch matcher for oxfmt overrides and associations.
+ * Get or create a cached matcher for oxfmt overrides and associations.
  * @param {string[]} patterns - Glob patterns.
- * @returns {import('picomatch').Matcher} Compiled matcher.
+ * @returns {import('esmatch/matcher').Matcher} Compiled matcher.
  * @throws {Error} If a pattern contains invalid glob syntax.
  */
 export function getCachedOxfmtGlobMatcher(patterns) {
@@ -29,27 +29,21 @@ export function getCachedOxfmtGlobMatcher(patterns) {
   }
 
   /**
-   * Match oxfmt's literal exclamation marks and negated character classes.
-   * @type {import('picomatch').PicomatchOptions}
+   * Apply negation to each normalized glob before combining matches.
+   * @type {import('esmatch/matcher').MatchOptions}
    */
   const matcherOptions = {
     dot: true,
-    fastpaths: false,
     literalBrackets: false,
-    noextglob: true,
-    nonegate: true,
+    noext: true,
     posix: true,
+    preserveMultipleSlashes: true,
     strictBrackets: true,
   }
 
-  const normalizedPatterns = []
-
-  for (const pattern of patterns) {
+  const matchers = patterns.map(pattern => {
     try {
-      const normalized = normalizeOxfmtGlob(pattern)
-
-      picomatch(normalized, matcherOptions)
-      normalizedPatterns.push(normalized)
+      return createMatcher(normalizeOxfmtGlob(pattern), matcherOptions)
     } catch (error) {
       const details = error instanceof Error ? `: ${error.message}` : ''
 
@@ -57,9 +51,10 @@ export function getCachedOxfmtGlobMatcher(patterns) {
         cause: error,
       })
     }
-  }
+  })
 
-  const matcher = picomatch(normalizedPatterns, matcherOptions)
+  /** @type {import('esmatch/matcher').Matcher} */
+  const matcher = path => matchers.some(matches => matches(path))
 
   setCacheEntry(globMatcherCache, key, matcher)
 
@@ -71,7 +66,7 @@ export function getCachedOxfmtGlobMatcher(patterns) {
  * Braces enumerate alternatives, including a single literal `1..3` alternative;
  * parentheses and quotes have no special meaning in upstream globs.
  * @param {string} pattern - User-written glob.
- * @returns {string} Pattern using equivalent picomatch syntax.
+ * @returns {string} Pattern using equivalent esmatch syntax.
  */
 function normalizeOxfmtGlob(pattern) {
   const relativePattern = pattern.startsWith('./')
@@ -115,8 +110,19 @@ function normalizeOxfmtGlob(pattern) {
     } else if (character === ',' && braces.length > 0) {
       braces[braces.length - 1].hasComma = true
       normalized += character
+    } else if (
+      character === '*' &&
+      braces.length > 0 &&
+      relativePattern[index + 1] === '*' &&
+      [',', '{', '/'].includes(relativePattern[index - 1]) &&
+      [',', '}'].includes(relativePattern[index + 2])
+    ) {
+      // A standalone ** ending a brace branch matches one segment in oxfmt.
+      // Collapse it before expansion can turn it into a recursive globstar.
+      normalized += '*'
+      index++
     } else if (character === '.' && braces.length > 0) {
-      // Escaped dots still trigger picomatch's brace range optimization.
+      // Keep dots literal when esmatch expands brace alternatives.
       normalized += '[.]'
     } else if ('()|"'.includes(character)) {
       normalized += `\\${character}`
@@ -129,7 +135,9 @@ function normalizeOxfmtGlob(pattern) {
     throw new SyntaxError('Missing closing: "}"')
   }
 
-  return normalized
+  // oxfmt requires a descendant after /**. esmatch allows ** to match zero
+  // segments, so require a final filename while preserving recursive matching.
+  return normalized.endsWith('/**') ? `${normalized}/*` : normalized
 }
 
 /**

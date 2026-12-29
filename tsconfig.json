@@ -8,8 +8,8 @@
     "resolveJsonModule": true,
     "erasableSyntaxOnly": true,
     "libReplacement": false,
+    "allowJs": true,
     "verbatimModuleSyntax": true,
-    "esModuleInterop": true,
     "strict": true,
     "skipLibCheck": true
   },

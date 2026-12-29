@@ -37,18 +37,58 @@ it('accepts comments and trailing commas in .oxfmtrc.json in CLI mode', async ()
 })
 
 it.each([
-  { cliMatches: false, file: 'a1.js', pluginMatches: true },
-  { cliMatches: true, file: 'ad].js', pluginMatches: false },
+  { cliMatches: false, file: '中.js', pattern: '?.js', pluginMatches: true },
+  { cliMatches: true, file: '中.js', pattern: '???.js', pluginMatches: false },
+  {
+    cliMatches: false,
+    file: '中.js',
+    pattern: '[一-龥].js',
+    pluginMatches: true,
+  },
+  {
+    cliMatches: false,
+    file: 'src/a.js',
+    pattern: 'src/{*,lib}*/a.js',
+    pluginMatches: true,
+  },
+  {
+    cliMatches: false,
+    file: 'a1.js',
+    pattern: 'a[[:digit:]].js',
+    pluginMatches: true,
+  },
+  {
+    cliMatches: false,
+    file: 'a１.js',
+    pattern: 'a[[:digit:]].js',
+    pluginMatches: true,
+  },
+  {
+    cliMatches: true,
+    file: 'ad].js',
+    pattern: 'a[[:digit:]].js',
+    pluginMatches: false,
+  },
+  {
+    cliMatches: false,
+    file: 'test/a.js',
+    pattern: '{!src}/**',
+    pluginMatches: true,
+  },
+  {
+    cliMatches: false,
+    file: 'test/a.js',
+    pattern: '{}!src/**',
+    pluginMatches: true,
+  },
 ])(
-  'documents the known CLI POSIX character class difference for $file',
-  async ({ cliMatches, file, pluginMatches }) => {
+  'documents the known CLI glob difference for $pattern against $file',
+  async ({ cliMatches, file, pattern, pluginMatches }) => {
     await withTempProject(async cwd => {
       await writeFile(
         join(cwd, '.oxfmtrc.json'),
         JSON.stringify({
-          overrides: [
-            { files: ['a[[:digit:]].js'], options: { singleQuote: true } },
-          ],
+          overrides: [{ files: [pattern], options: { singleQuote: true } }],
         }),
       )
       const cli = spawnSync(
@@ -73,9 +113,41 @@ it.each([
   { file: 'src/a.js', matches: false, pattern: './*.js' },
   { file: 'a.js', matches: true, pattern: './*.js' },
   { file: 'src/a.js', matches: true, pattern: './src/*.js' },
+  { file: 'src/a.js', matches: false, pattern: 'src/a.js/**' },
+  { file: 'src/a.js', matches: false, pattern: '**/*.js/**' },
+  { file: 'src/a.js', matches: true, pattern: '!**/*.js/**' },
+  { file: 'src/dir.js/lib/a.js', matches: true, pattern: '**/*.js/**' },
+  { file: 'src/a.js', matches: false, pattern: 'src/{**,lib}/**' },
+  { file: 'src/lib/a.js', matches: true, pattern: 'src/{**,lib}/**' },
+  { file: 'src/a.js', matches: false, pattern: 'src//*.js' },
+  { file: 'src/lib/a.js', matches: false, pattern: '**//a.js' },
+  { file: 'src/a.js', matches: false, pattern: '{src/**,test}/*.js' },
+  { file: 'src/lib/a.js', matches: true, pattern: '{src/**,test}/*.js' },
+  { file: 'src/lib/deep/a.js', matches: false, pattern: 'src/{**,lib}/a.js' },
+  { file: 'src/a.js', matches: false, pattern: 'src/{lib,**}/a.js' },
+  { file: 'src/a.js', matches: false, pattern: 'src/{**,}/a.js' },
+  {
+    file: 'src/lib/deep/a.js',
+    matches: true,
+    pattern: '{src/**,test}/**/*.js',
+  },
+  { file: 'src/a.js', matches: true, pattern: '{src/**/,test/}a.js' },
+  { file: 'src/lib/deep/a.js', matches: false, pattern: 'src/{***,lib}/a.js' },
   { file: 'a.js', matches: false, pattern: '!keep.js' },
   { file: '!keep.js', matches: true, pattern: '!keep.js' },
   { file: 'a.js', matches: false, pattern: '!(*.test).js' },
+  { file: 'src/!keep.js', matches: true, pattern: '!keep.js' },
+  { file: 'a.js', matches: true, pattern: '!src/**' },
+  { file: 'src/a.js', matches: false, pattern: '!src/**' },
+  { file: 'src/a.js', matches: true, pattern: '!!src/**' },
+  { file: 'src/a.js', matches: true, pattern: '!!!**/*.test.js' },
+  { file: 'src/a.js', matches: true, pattern: '!./src/**' },
+  { file: 'src/a.js', matches: true, pattern: './!a.js' },
+  { file: 'a.js', matches: false, pattern: './!a.js' },
+  { file: '!a.js', matches: true, pattern: './\\!a.js' },
+  { file: '!src/a.js', matches: true, pattern: '\\!src/**' },
+  { file: 'test/a.js', matches: false, pattern: '\\!src/**' },
+  { file: 'src/a.js', matches: true, pattern: ['**/*.js', '!src/**'] },
   { file: 'ac.js', matches: true, pattern: 'a[!b].js' },
   { file: 'ab.js', matches: false, pattern: 'a[!b].js' },
   { file: 'file2.js', matches: false, pattern: 'file{1..3}.js' },
@@ -98,7 +170,12 @@ it.each([
       await writeFile(
         join(cwd, '.oxfmtrc.json'),
         JSON.stringify({
-          overrides: [{ files: [pattern], options: { singleQuote: true } }],
+          overrides: [
+            {
+              files: Array.isArray(pattern) ? pattern : [pattern],
+              options: { singleQuote: true },
+            },
+          ],
         }),
       )
       const filepath = join(cwd, file)
