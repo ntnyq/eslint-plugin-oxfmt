@@ -1,15 +1,37 @@
-# eslint-plugin-oxfmt
+<p align="center">
+  <img src="./assets/logo.svg" alt="" width="112" />
+</p>
 
-[![CI](https://github.com/ntnyq/eslint-plugin-oxfmt/actions/workflows/ci.yml/badge.svg)](https://github.com/ntnyq/eslint-plugin-oxfmt/actions/workflows/ci.yml)
+<h1 align="center">eslint-plugin-oxfmt</h1>
 
-Format code with [oxfmt](https://oxc.rs/docs/guide/usage/formatter.html) through ESLint, or load oxfmt configuration in your own tools.
+<p align="center">
+  Format code with <a href="https://oxc.rs/docs/guide/usage/formatter.html">oxfmt</a> through ESLint, or load oxfmt configuration in your own tools.
+</p>
+
+<p align="center">
+  <a href="./packages/eslint-plugin-oxfmt/README.md">ESLint Plugin</a>
+  ·
+  <a href="./packages/load-oxfmt-config/README.md">Config Loader</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ntnyq/eslint-plugin-oxfmt/actions/workflows/ci.yml"><img src="https://github.com/ntnyq/eslint-plugin-oxfmt/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/ntnyq/eslint-plugin-oxfmt/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ntnyq/eslint-plugin-oxfmt.svg" alt="LICENSE" /></a>
+</p>
 
 ## Packages
 
-| Package                                                                  | Purpose                                                                | Documentation                                             |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------- |
-| [eslint-plugin-oxfmt](https://www.npmjs.com/package/eslint-plugin-oxfmt) | ESLint flat-config plugin with formatting fixes and CLI parity presets | [Plugin README](./packages/eslint-plugin-oxfmt/README.md) |
-| [load-oxfmt-config](https://www.npmjs.com/package/load-oxfmt-config)     | Config discovery, EditorConfig merging, caching, and ignore resolution | [Loader README](./packages/load-oxfmt-config/README.md)   |
+### eslint-plugin-oxfmt
+
+ESLint flat-config plugin with formatting fixes and CLI parity presets.
+
+[npm](https://www.npmjs.com/package/eslint-plugin-oxfmt) · [Plugin README](./packages/eslint-plugin-oxfmt/README.md)
+
+### load-oxfmt-config
+
+Config discovery, EditorConfig merging, caching, and ignore resolution.
+
+[npm](https://www.npmjs.com/package/load-oxfmt-config) · [Loader README](./packages/load-oxfmt-config/README.md)
 
 ## Quick Start
 

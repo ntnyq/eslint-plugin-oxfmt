@@ -1,13 +1,25 @@
-# eslint-plugin-oxfmt
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ntnyq/eslint-plugin-oxfmt/main/assets/logo.svg" alt="" width="112" />
+</p>
 
-[![CI](https://github.com/ntnyq/eslint-plugin-oxfmt/workflows/CI/badge.svg)](https://github.com/ntnyq/eslint-plugin-oxfmt/actions)
-[![NPM VERSION](https://img.shields.io/npm/v/eslint-plugin-oxfmt.svg)](https://www.npmjs.com/package/eslint-plugin-oxfmt)
-[![NPM DOWNLOADS](https://img.shields.io/npm/dy/eslint-plugin-oxfmt.svg)](https://www.npmjs.com/package/eslint-plugin-oxfmt)
-[![LICENSE](https://img.shields.io/github/license/ntnyq/eslint-plugin-oxfmt.svg)](https://github.com/ntnyq/eslint-plugin-oxfmt/blob/main/LICENSE)
+<h1 align="center">eslint-plugin-oxfmt</h1>
 
-> An ESLint plugin for formatting code with [oxfmt](https://github.com/oxc-project/oxc) - A blazing fast formatter powered by Rust.
+<p align="center">
+  An ESLint plugin for formatting code with <a href="https://github.com/oxc-project/oxc">oxfmt</a> - A blazing fast formatter powered by Rust.
+</p>
 
-Maintained in the [eslint-plugin-oxfmt monorepo](https://github.com/ntnyq/eslint-plugin-oxfmt). See the root README for development and release instructions.
+<p align="center">
+  <a href="https://github.com/ntnyq/eslint-plugin-oxfmt">Repository</a>
+  ·
+  <a href="https://github.com/ntnyq/eslint-plugin-oxfmt/blob/main/packages/load-oxfmt-config/README.md">Config Loader</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ntnyq/eslint-plugin-oxfmt/actions/workflows/ci.yml"><img src="https://github.com/ntnyq/eslint-plugin-oxfmt/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://www.npmjs.com/package/eslint-plugin-oxfmt"><img src="https://img.shields.io/npm/v/eslint-plugin-oxfmt.svg" alt="NPM VERSION" /></a>
+  <a href="https://www.npmjs.com/package/eslint-plugin-oxfmt"><img src="https://img.shields.io/npm/dy/eslint-plugin-oxfmt.svg" alt="NPM DOWNLOADS" /></a>
+  <a href="https://github.com/ntnyq/eslint-plugin-oxfmt/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ntnyq/eslint-plugin-oxfmt.svg" alt="LICENSE" /></a>
+</p>
 
 ## Features
 

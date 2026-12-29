@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">eslint-plugin-oxfmt</title>
+  <defs>
+    <linearGradient id="violet" x2=".75" y2="1">
+      <stop stop-color="#8365ff" />
+      <stop offset="1" stop-color="#4424c7" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#violet)" d="M116 9q12-7 24 0l85 49q12 7 12 21v98q0 14-12 21l-85 49q-12 7-24 0l-85-49q-12-7-12-21V79q0-14 12-21Z" />
+  <path fill="#fff" d="M55 71q0-5 4-2c12 15 23 19 43 19h52c20 0 31-4 43-19q4-3 4 2c-2 26-18 40-45 40h-56c-27 0-43-14-45-40Z" />
+  <rect x="114" y="127" width="63" height="21" rx="7" fill="#65ffe0" />
+  <rect x="79" y="164" width="74" height="21" rx="7" fill="#fff" />
+</svg>

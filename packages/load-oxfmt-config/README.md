@@ -1,13 +1,25 @@
-# load-oxfmt-config
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ntnyq/eslint-plugin-oxfmt/main/assets/logo.svg" alt="" width="112" />
+</p>
 
-[![CI](https://github.com/ntnyq/eslint-plugin-oxfmt/workflows/CI/badge.svg)](https://github.com/ntnyq/eslint-plugin-oxfmt/actions)
-[![NPM VERSION](https://img.shields.io/npm/v/load-oxfmt-config.svg)](https://www.npmjs.com/package/load-oxfmt-config)
-[![NPM DOWNLOADS](https://img.shields.io/npm/dy/load-oxfmt-config.svg)](https://www.npmjs.com/package/load-oxfmt-config)
-[![LICENSE](https://img.shields.io/github/license/ntnyq/eslint-plugin-oxfmt.svg)](https://github.com/ntnyq/eslint-plugin-oxfmt/blob/main/LICENSE)
+<h1 align="center">load-oxfmt-config</h1>
 
-> Load and resolve oxfmt configuration files, including explicit JS/TS config paths, and merge supported `.editorconfig` settings for [oxfmt](https://oxc.rs/docs/guide/usage/formatter.html).
+<p align="center">
+  Load and resolve oxfmt configuration files, including explicit JS/TS config paths, and merge supported <code>.editorconfig</code> settings for <a href="https://oxc.rs/docs/guide/usage/formatter.html">oxfmt</a>.
+</p>
 
-Maintained in the [eslint-plugin-oxfmt monorepo](https://github.com/ntnyq/eslint-plugin-oxfmt). See the root README for development and release instructions.
+<p align="center">
+  <a href="https://github.com/ntnyq/eslint-plugin-oxfmt">Repository</a>
+  ·
+  <a href="https://github.com/ntnyq/eslint-plugin-oxfmt/blob/main/packages/eslint-plugin-oxfmt/README.md">ESLint Plugin</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ntnyq/eslint-plugin-oxfmt/actions/workflows/ci.yml"><img src="https://github.com/ntnyq/eslint-plugin-oxfmt/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://www.npmjs.com/package/load-oxfmt-config"><img src="https://img.shields.io/npm/v/load-oxfmt-config.svg" alt="NPM VERSION" /></a>
+  <a href="https://www.npmjs.com/package/load-oxfmt-config"><img src="https://img.shields.io/npm/dy/load-oxfmt-config.svg" alt="NPM DOWNLOADS" /></a>
+  <a href="https://github.com/ntnyq/eslint-plugin-oxfmt/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ntnyq/eslint-plugin-oxfmt.svg" alt="LICENSE" /></a>
+</p>
 
 ## Features
 
